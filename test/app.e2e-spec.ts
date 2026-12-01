@@ -21,9 +21,9 @@ describe('AppController (e2e)', () => {
 
   it('/ (GET)', () => {
     return request(app.getHttpServer() as Server)
-      .get('/api/v1/app/health')
+      .get('/api/app/health')
       .expect(200)
-      .expect('Hello World!');
+      .expect('{"status":"ok","database":"connected"}');
   });
 
   afterEach(async () => {

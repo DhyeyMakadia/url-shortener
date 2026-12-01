@@ -1,13 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { afterEach, beforeEach, describe, it } from '@jest/globals';
-import type { Server } from 'node:http';
 import { configureApp } from '../src/configure-app.js';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 describe('AppController (e2e)', () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -20,7 +19,7 @@ describe('AppController (e2e)', () => {
   });
 
   it('/ (GET)', () => {
-    return request(app.getHttpServer() as Server)
+    return request(app.getHttpServer())
       .get('/api/app/health')
       .expect(200)
       .expect('{"status":"ok","database":"connected"}');

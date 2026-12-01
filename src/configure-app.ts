@@ -1,0 +1,56 @@
+import {
+  RequestMethod,
+  ValidationPipe,
+  VERSION_NEUTRAL,
+  VersioningType,
+} from '@nestjs/common';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import helmet from 'helmet';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import basicAuth from 'express-basic-auth';
+
+const swaggerUrl = process.env['SWAGGER_URL'];
+
+export function configureApp(app: NestExpressApplication): void {
+  app.enableCors({
+    origin: ['*'],
+    methods: ['GET', 'POST'],
+    allowedHeaders: ['Content-Type'],
+  });
+  app.use(helmet());
+  app.useBodyParser('json', { limit: '10kb' });
+  app.useGlobalFilters(new HttpExceptionFilter());
+  app.enableShutdownHooks();
+  app.setGlobalPrefix('api', {
+    exclude: [{ path: ':code', method: RequestMethod.GET }],
+  });
+  app.enableVersioning({
+    type: VersioningType.URI,
+    defaultVersion: VERSION_NEUTRAL,
+  });
+  app.useGlobalPipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  );
+
+  app.use(
+    [swaggerUrl, `${swaggerUrl}-json`, `${swaggerUrl}-yaml`],
+    basicAuth({
+      challenge: true,
+      users: {
+        [process.env['SWAGGER_USERNAME']!]: process.env['SWAGGER_PASSWORD']!,
+      },
+    }),
+  );
+  const config = new DocumentBuilder()
+    .setTitle('URL Shortener API')
+    .setDescription('API documentation for the URL Shortener.')
+    .setVersion('1.0')
+    .build();
+  const document = SwaggerModule.createDocument(app, config);
+  SwaggerModule.setup(`${swaggerUrl}`, app, document);
+}

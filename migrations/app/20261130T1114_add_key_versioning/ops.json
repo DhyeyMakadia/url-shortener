@@ -1,0 +1,72 @@
+[
+  {
+    "id": "column.public.Urls.keyVersion",
+    "label": "Add column \"keyVersion\" to \"Urls\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "keyVersion",
+        "table": "Urls"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"keyVersion\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Urls",
+          "keyVersion"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"keyVersion\" on \"Urls\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"keyVersion\"",
+        "sql": "ALTER TABLE \"public\".\"Urls\" ADD COLUMN \"keyVersion\" int4 DEFAULT 1 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"keyVersion\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Urls",
+          "keyVersion"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"keyVersion\" on \"Urls\""
+        }
+      },
+      {
+        "description": "verify column \"keyVersion\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Urls",
+          "keyVersion",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"keyVersion\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Urls",
+          "keyVersion",
+          "NO"
+        ]
+      }
+    ]
+  }
+]

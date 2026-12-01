@@ -1,0 +1,14 @@
+// use prisma-8
+
+model Urls {
+  id          Uuid           @id @onCreate(uuid())
+  code        Varchar(7)     @unique
+  originalUrl Text           @unique
+  counter     BigInt         @unique
+  keyVersion  Int            @default(1)
+  isActive    Boolean        @default(true)
+  expiresAt   DateTime?
+  
+  createdAt   DateTime       @default(now()) @onCreate(now())
+  updatedAt   DateTime       @default(now()) @onUpdate(now())
+}

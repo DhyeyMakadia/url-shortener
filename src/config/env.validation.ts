@@ -3,7 +3,12 @@ export function validateEnvironment(config: Record<string, unknown>) {
   if (typeof config.SWAGGER_URL !== 'string' || !config.SWAGGER_URL.trim()) {
     throw new Error('SWAGGER_URL is required.');
   }
-  if (!config.SWAGGER_USERNAME || !config.SWAGGER_PASSWORD) {
+  if (
+    typeof config.SWAGGER_USERNAME !== 'string' ||
+    !config.SWAGGER_USERNAME.trim() ||
+    typeof config.SWAGGER_PASSWORD !== 'string' ||
+    !config.SWAGGER_PASSWORD.trim()
+  ) {
     throw new Error('Swagger username and password is required.');
   }
 
@@ -17,23 +22,8 @@ export function validateEnvironment(config: Record<string, unknown>) {
   }
 
   // Validate DATABASE_URL.
-  if (typeof config.DATABASE_URL !== 'string' || !config.DATABASE_URL.trim()) {
-    throw new Error('DATABASE_URL is required.');
-  }
-
-  try {
-    const databaseUrl = new URL(config.DATABASE_URL);
-
-    if (
-      !['postgres:', 'postgresql:'].includes(databaseUrl.protocol) ||
-      !databaseUrl.hostname ||
-      databaseUrl.pathname.length <= 1
-    ) {
-      throw new Error();
-    }
-  } catch {
-    throw new Error('DATABASE_URL must be a valid PostgreSQL connection URL.');
-  }
+  validatePostgresUrl(config.DATABASE_URL, 'DATABASE_URL');
+  validatePostgresUrl(config.DIRECT_URL, 'DIRECT_URL');
 
   // Validate CURRENT_KEY_VERSION.
   const currentKeyVersion = Number(config.CURRENT_KEY_VERSION);
@@ -63,5 +53,30 @@ export function validateEnvironment(config: Record<string, unknown>) {
     }
   }
 
+  // Validate BASE_URL.
+  if (typeof config.BASE_URL !== 'string' || !config.BASE_URL.trim()) {
+    throw new Error('BASE_URL is required.');
+  }
+
   return config;
+}
+
+function validatePostgresUrl(value: unknown, name: string) {
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`${name} is required.`);
+  }
+
+  try {
+    const url = new URL(value);
+
+    if (
+      !['postgres:', 'postgresql:'].includes(url.protocol) ||
+      !url.hostname ||
+      url.pathname.length <= 1
+    ) {
+      throw new Error();
+    }
+  } catch {
+    throw new Error(`${name} must be a valid PostgreSQL connection URL.`);
+  }
 }

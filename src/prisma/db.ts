@@ -10,7 +10,7 @@ export const db = postgres({
   contract,
   url: process.env['DATABASE_URL']!,
   poolOptions: {
-    max: 10,
+    max: 1,
     connectionTimeoutMillis: 20_000,
     idleTimeoutMillis: 30_000,
   },

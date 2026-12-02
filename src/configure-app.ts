@@ -13,11 +13,11 @@ import basicAuth from 'express-basic-auth';
 const swaggerUrl = process.env['SWAGGER_URL'];
 
 export function configureApp(app: NestExpressApplication): void {
-  app.enableCors({
-    origin: ['*'],
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type'],
-  });
+  // app.enableCors({
+  //   origin: ['*'],
+  //   methods: ['GET', 'POST'],
+  //   allowedHeaders: ['Content-Type'],
+  // });
   app.use(helmet());
   app.useBodyParser('json', { limit: '10kb' });
   app.useGlobalFilters(new HttpExceptionFilter());

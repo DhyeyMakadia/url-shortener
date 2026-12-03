@@ -18,7 +18,19 @@ export function configureApp(app: NestExpressApplication): void {
   //   methods: ['GET', 'POST'],
   //   allowedHeaders: ['Content-Type'],
   // });
-  app.use(helmet());
+
+  // TEMP
+  // app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+          'upgrade-insecure-requests': null,
+        },
+      },
+    }),
+  );
   app.useBodyParser('json', { limit: '10kb' });
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();

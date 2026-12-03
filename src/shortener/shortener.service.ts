@@ -1,8 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { encryptCounter } from '../common/utils/secret-code.util.js';
 import { ConfigService } from '@nestjs/config';
-import { MAX_CODE_GENERATION_ATTEMPTS } from '../common/constants.js';
+import {
+  DEFAULT_URL_EXPIRY,
+  MAX_CODE_GENERATION_ATTEMPTS,
+} from '../common/constants.js';
 import { or } from '@prisma/orm-postgres/orm-client';
 
 @Injectable()
@@ -35,9 +42,9 @@ export class ShortenerService {
   async createShortUrl(url: string) {
     const originalUrl = url.trim();
     // .replace(/\/+$/, ''); // Keeping trailing slashes and url INTACT
-    const existingUrlData = await this.findExistingUrl(originalUrl);
-    if (existingUrlData) {
-      return this.formShortUrl(existingUrlData.code);
+    const existingUrl = await this.getShortUrl(originalUrl);
+    if (existingUrl) {
+      return existingUrl;
     }
 
     for (let attempt = 1; attempt <= MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
@@ -46,16 +53,16 @@ export class ShortenerService {
         const response = await this.prisma.db.orm.public.Urls.create({
           code,
           originalUrl,
-          // expiresAt: new Date(),
+          expiresAt: this.getExpiryDate(),
           counter,
           keyVersion,
         });
         return this.formShortUrl(response.code);
       } catch (error) {
         if (isUniqueConstraintViolation(error, 'Urls_originalUrl_key')) {
-          const existingUrl = await this.findExistingUrl(originalUrl);
+          const existingUrl = await this.getShortUrl(originalUrl);
           if (existingUrl) {
-            return this.formShortUrl(existingUrl.code);
+            return existingUrl;
           }
         }
         if (
@@ -92,7 +99,7 @@ export class ShortenerService {
       originalCode: code,
       regeneratedCode,
       matches,
-      valid: isRedirectable,
+      valid: matches && isRedirectable,
       originalUrl: storedUrl.originalUrl,
       isActive: storedUrl.isActive,
       expiresAt: storedUrl.expiresAt,
@@ -100,10 +107,35 @@ export class ShortenerService {
     };
   }
 
-  private async findExistingUrl(originalUrl: string) {
-    return this.prisma.db.orm.public.Urls.whereUnique({ originalUrl })
-      .select('code')
+  private async getShortUrl(originalUrl: string): Promise<null | string> {
+    const existingUrl = await this.prisma.db.orm.public.Urls.whereUnique({
+      originalUrl,
+    })
+      .select('code', 'expiresAt', 'isActive')
       .first();
+
+    if (!existingUrl) {
+      return null;
+    }
+
+    if (!existingUrl.isActive) {
+      throw new ConflictException(
+        'This URL is inactive. Please contact the administrator.',
+      );
+    }
+
+    if (
+      existingUrl.expiresAt &&
+      new Date(existingUrl.expiresAt) <= new Date()
+    ) {
+      await this.prisma.db.orm.public.Urls.whereUnique({
+        originalUrl,
+      }).update({
+        expiresAt: this.getExpiryDate(),
+      });
+    }
+
+    return this.formShortUrl(existingUrl.code);
   }
 
   private async generateCode() {
@@ -145,6 +177,14 @@ export class ShortenerService {
     }
 
     return `${baseUrl}/${code}`;
+  }
+
+  private getExpiryDate(): Date {
+    const expiryDays =
+      Number(this.configService.get<string>('URL_EXPIRY_DAYS')) ||
+      DEFAULT_URL_EXPIRY;
+
+    return new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000);
   }
 }
 

@@ -1,5 +1,6 @@
 export const MAX_CODE_GENERATION_ATTEMPTS = 3;
 export const SHORT_CODE_REGEX = /^[0-9a-zA-Z]{7}$/;
+export const DEFAULT_URL_EXPIRY = 3;
 
 // FRAGILE: DO NOT CHANGE
 export const BASE62_ALPHABET =

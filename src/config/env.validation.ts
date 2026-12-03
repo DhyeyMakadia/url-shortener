@@ -58,6 +58,15 @@ export function validateEnvironment(config: Record<string, unknown>) {
     throw new Error('BASE_URL is required.');
   }
 
+  // Validate URL_EXPIRY_DAYS (optional, defaults to 3).
+  if (config.URL_EXPIRY_DAYS !== undefined) {
+    const days = Number(config.URL_EXPIRY_DAYS);
+
+    if (!Number.isInteger(days) || days < 1 || days > 365) {
+      throw new Error('URL_EXPIRY_DAYS must be an integer between 1 and 365.');
+    }
+  }
+
   return config;
 }
 

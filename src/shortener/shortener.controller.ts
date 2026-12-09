@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -14,7 +15,8 @@ import type { Response } from 'express';
 import { CreateUrlDto } from './dtos/create-url.dto.js';
 import { VerifyUrlCodeDto } from './dtos/verify-url-code.dto.js';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { ApiParam } from '@nestjs/swagger';
+import { ApiParam, ApiSecurity } from '@nestjs/swagger';
+import { AdminApiKeyGuard } from '../common/guards/admin-api-key.guard.js';
 
 @Controller()
 export class ShortenerController {
@@ -47,5 +49,13 @@ export class ShortenerController {
   @UseGuards(ThrottlerGuard)
   verifyUrlCode(@Body() { code }: VerifyUrlCodeDto) {
     return this.shortenerService.verifyStoredCode(code);
+  }
+
+  @Delete('delete')
+  @ApiSecurity('admin-api-key')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(AdminApiKeyGuard)
+  cleanDeletedUrls() {
+    return this.shortenerService.cleanDeletedUrls();
   }
 }

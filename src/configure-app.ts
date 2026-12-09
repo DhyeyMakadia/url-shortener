@@ -62,6 +62,14 @@ export function configureApp(app: NestExpressApplication): void {
     .setTitle('URL Shortener API')
     .setDescription('API documentation for the URL Shortener.')
     .setVersion('1.0')
+    .addApiKey(
+      {
+        type: 'apiKey',
+        in: 'header',
+        name: 'x-admin-api-key',
+      },
+      'admin-api-key',
+    )
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup(`${swaggerUrl}`, app, document);

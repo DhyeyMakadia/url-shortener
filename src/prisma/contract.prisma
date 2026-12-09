@@ -9,6 +9,7 @@ model Urls {
   isActive    Boolean        @default(true)
   expiresAt   DateTime?
   
+  dateDeleted DateTime?
   createdAt   DateTime       @default(now()) @onCreate(now())
   updatedAt   DateTime       @default(now()) @onUpdate(now())
 }

@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -9,14 +10,22 @@ import { ConfigService } from '@nestjs/config';
 import {
   DEFAULT_URL_EXPIRY,
   MAX_CODE_GENERATION_ATTEMPTS,
+  URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
+  URL_EXPIRY_GRACE_PERIOD_DAYS,
 } from '../common/constants.js';
 import { or } from '@prisma/orm-postgres/orm-client';
+import { addDays } from '../common/functions.js';
+import { Cron } from '@nestjs/schedule';
+import { RedisLockService } from '../redis/redis-lock.service.js';
 
 @Injectable()
 export class ShortenerService {
+  private readonly logger = new Logger(ShortenerService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
+    private readonly redisLockService: RedisLockService,
   ) {}
 
   async redirectToOriginalUrl(code: string) {
@@ -25,6 +34,7 @@ export class ShortenerService {
     const response = await this.prisma.db.orm.public.Urls.where({
       code,
       isActive: true,
+      dateDeleted: null,
     })
       .where(({ expiresAt }) => or(expiresAt.isNull(), expiresAt.gt(now)))
       .select('originalUrl')
@@ -80,38 +90,101 @@ export class ShortenerService {
     const storedUrl = await this.prisma.db.orm.public.Urls.whereUnique({
       code,
     })
-      .select('counter', 'keyVersion', 'originalUrl', 'isActive', 'expiresAt')
+      .select(
+        'counter',
+        'keyVersion',
+        'originalUrl',
+        'isActive',
+        'expiresAt',
+        'dateDeleted',
+      )
       .first();
 
     if (!storedUrl) {
       throw new NotFoundException('Short URL code not found.');
     }
 
-    const secret = this.getSecretForVersion(Number(storedUrl.keyVersion));
-    const regeneratedCode = encryptCounter(storedUrl.counter, secret);
+    const { isActive, dateDeleted, expiresAt, originalUrl, counter } =
+      storedUrl;
+
+    const keyVersion = Number(storedUrl.keyVersion);
+    const isDeleted = Boolean(dateDeleted);
+
+    const secret = this.getSecretForVersion(keyVersion);
+    const regeneratedCode = encryptCounter(counter, secret);
     const matches = code === regeneratedCode;
+
     const now = new Date();
-    const isExpired =
-      storedUrl.expiresAt !== null && storedUrl.expiresAt <= now;
-    const isRedirectable = storedUrl.isActive && !isExpired;
+    const isExpired = expiresAt !== null && expiresAt <= now;
+    const isRedirectable = isActive && !isExpired && !isDeleted;
 
     return {
+      valid: matches && isRedirectable,
+      isActive,
+      expiresAt,
+      isDeleted,
+      originalUrl,
+      keyVersion,
       originalCode: code,
       regeneratedCode,
       matches,
-      valid: matches && isRedirectable,
-      originalUrl: storedUrl.originalUrl,
-      isActive: storedUrl.isActive,
-      expiresAt: storedUrl.expiresAt,
-      keyVersion: Number(storedUrl.keyVersion),
     };
   }
 
+  async cleanDeletedUrls() {
+    const deletedCount = await this.prisma.db.orm.public.Urls.where(
+      ({ dateDeleted }) => dateDeleted.isNotNull(),
+    ).deleteAndCount();
+
+    return {
+      message: 'Soft-deleted URLs permanently deleted.',
+      deletedCount,
+    };
+  }
+
+  @Cron('0 0 2 * * *', {
+    name: 'expired-url-cleanup',
+    timeZone: 'Asia/Kolkata',
+    waitForCompletion: true,
+  })
+  private async softDeleteExpiredUrls() {
+    const deleteFn = async () => {
+      const now = new Date();
+
+      const gracePeriodCutoff = addDays(now, -URL_EXPIRY_GRACE_PERIOD_DAYS);
+
+      const deletedCount = await this.prisma.db.orm.public.Urls.where({
+        dateDeleted: null,
+      })
+        .where(({ expiresAt }) => expiresAt.lt(gracePeriodCutoff))
+        .updateAndCount({
+          dateDeleted: now,
+        });
+
+      this.logger.log(
+        `Expired URL cleanup completed successfully. Soft deleted urls: ${deletedCount}.`,
+      );
+    };
+
+    const isLockAvailable = await this.redisLockService.executeWithLock(
+      'locks:url-shortener:expired-url-cleanup',
+      URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
+      deleteFn,
+    );
+
+    if (!isLockAvailable) {
+      this.logger.debug(
+        'Expired URL cleanup skipped because another instance holds the lock.',
+      );
+    }
+  }
+
   private async getShortUrl(originalUrl: string): Promise<null | string> {
-    const existingUrl = await this.prisma.db.orm.public.Urls.whereUnique({
+    const existingUrl = await this.prisma.db.orm.public.Urls.where({
       originalUrl,
+      dateDeleted: null,
     })
-      .select('code', 'expiresAt', 'isActive')
+      .select('id', 'code', 'expiresAt', 'isActive')
       .first();
 
     if (!existingUrl) {
@@ -129,7 +202,7 @@ export class ShortenerService {
       new Date(existingUrl.expiresAt) <= new Date()
     ) {
       await this.prisma.db.orm.public.Urls.whereUnique({
-        originalUrl,
+        id: existingUrl.id,
       }).update({
         expiresAt: this.getExpiryDate(),
       });
@@ -183,8 +256,8 @@ export class ShortenerService {
     const expiryDays =
       Number(this.configService.get<string>('URL_EXPIRY_DAYS')) ||
       DEFAULT_URL_EXPIRY;
-
-    return new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000);
+    const now = new Date();
+    return addDays(now, expiryDays);
   }
 }
 

@@ -67,6 +67,14 @@ export function validateEnvironment(config: Record<string, unknown>) {
     }
   }
 
+  // Validate ADMIN_API_KEY.
+  if (
+    typeof config.ADMIN_API_KEY !== 'string' ||
+    !config.ADMIN_API_KEY.trim()
+  ) {
+    throw new Error('ADMIN_API_KEY is required.');
+  }
+
   return config;
 }
 

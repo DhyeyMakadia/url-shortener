@@ -7,8 +7,13 @@ import {
 import { UrlsRepository } from '../../urls/urls.repository.js';
 import { isUniqueConstraintViolation } from '../../common/utils/database-error.util.js';
 import { ConfigService } from '@nestjs/config';
-import type { UpdateUrlData, UpdateUrlInput } from '../../urls/types.js';
+import type {
+  UpdateUrlData,
+  UpdateUrlInput,
+  UrlFilters,
+} from '../../urls/types.js';
 import { formatUrlResponse } from '../../common/functions.js';
+import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 
 @Injectable()
 export class AdminUrlsService {
@@ -18,6 +23,75 @@ export class AdminUrlsService {
     configService: ConfigService,
   ) {
     this.baseUrl = configService.getOrThrow<string>('BASE_URL');
+  }
+
+  async findAll(query: GetUrlsQueryDto) {
+    const {
+      page,
+      limit,
+      sortBy,
+      order,
+      createdFrom,
+      createdTo,
+      expiresFrom,
+      expiresTo,
+      ...filtersData
+    } = query;
+
+    const createdFromDate = createdFrom
+      ? new Date(`${createdFrom}T00:00:00.000Z`)
+      : undefined;
+
+    const createdToDate = createdTo
+      ? new Date(`${createdTo}T23:59:59.999Z`)
+      : undefined;
+
+    if (createdFromDate && createdToDate && createdFromDate > createdToDate) {
+      throw new BadRequestException(
+        '`createdFrom` cannot be later than `createdTo`.',
+      );
+    }
+
+    const expiresFromDate = expiresFrom
+      ? new Date(`${expiresFrom}T00:00:00.000Z`)
+      : undefined;
+
+    const expiresToDate = expiresTo
+      ? new Date(`${expiresTo}T23:59:59.999Z`)
+      : undefined;
+
+    if (expiresFromDate && expiresToDate && expiresFromDate > expiresToDate) {
+      throw new BadRequestException(
+        '`expiresFrom` cannot be later than `expiresTo`.',
+      );
+    }
+
+    const filters: UrlFilters = {
+      ...filtersData,
+      createdFrom: createdFromDate,
+      createdTo: createdToDate,
+      expiresFrom: expiresFromDate,
+      expiresTo: expiresToDate,
+    };
+
+    const [urls, total] = await Promise.all([
+      this.urlsRepository.findAll(page, limit, sortBy, order, filters),
+      this.urlsRepository.countAll(filters),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data: urls.map((d) => formatUrlResponse(d, this.baseUrl)),
+      meta: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1 && total > 0,
+      },
+    };
   }
 
   async findById(id: string) {

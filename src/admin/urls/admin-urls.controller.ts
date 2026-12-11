@@ -7,19 +7,36 @@ import {
   HttpStatus,
   Param,
   Patch,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { AdminUrlsService } from './admin-urls.service.js';
 import { AdminApiKeyGuard } from '../../common/guards/admin-api-key.guard.js';
-import { ApiOperation, ApiParam, ApiSecurity } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiSecurity,
+} from '@nestjs/swagger';
 import { UpdateUrlDto } from './dtos/update-url.dto.js';
 import { ResponseMessage } from '../../common/decorators/http-response.decorators.js';
+import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 
 @Controller({ path: 'admin/urls' })
 @ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
 export class AdminUrlsController {
   constructor(private readonly adminUrlsService: AdminUrlsService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Get all URLs with pagination' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Paginated list of URL records.',
+  })
+  findAll(@Query() query: GetUrlsQueryDto) {
+    return this.adminUrlsService.findAll(query);
+  }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get URL details by ID' })

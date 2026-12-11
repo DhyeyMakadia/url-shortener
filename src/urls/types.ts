@@ -18,3 +18,14 @@ export type UrlResponse = {
   expiresAt: Date | null;
   shortUrl: string;
 };
+
+export type UrlFilters = {
+  status?: 'active' | 'inactive';
+  deleted?: boolean;
+  search?: string;
+  expiryStatus?: 'valid' | 'expiringSoon' | 'expired' | 'never';
+  createdTo?: Date;
+  createdFrom?: Date;
+  expiresFrom?: Date;
+  expiresTo?: Date;
+};

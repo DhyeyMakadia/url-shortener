@@ -1,61 +1,55 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
   Post,
-  Res,
+  Redirect,
   UseGuards,
 } from '@nestjs/common';
 import { ShortenerService } from './shortener.service.js';
-import type { Response } from 'express';
 import { CreateUrlDto } from './dtos/create-url.dto.js';
 import { VerifyUrlCodeDto } from './dtos/verify-url-code.dto.js';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { ApiParam, ApiSecurity } from '@nestjs/swagger';
-import { AdminApiKeyGuard } from '../common/guards/admin-api-key.guard.js';
+import { ApiParam } from '@nestjs/swagger';
+import {
+  ResponseMessage,
+  SkipResponseWrap,
+} from '../common/decorators/http-response.decorators.js';
 
 @Controller()
 export class ShortenerController {
   constructor(private readonly shortenerService: ShortenerService) {}
 
   @Get(':code')
+  @SkipResponseWrap()
+  @Redirect('', HttpStatus.FOUND)
+  @Header('Cache-Control', 'no-store')
   @ApiParam({
     name: 'code',
     description: 'The 7-character short URL code',
     example: 'aB12xYz',
   })
-  async redirectToOriginalUrl(
-    @Param() { code }: VerifyUrlCodeDto,
-    @Res() res: Response,
-  ) {
-    const originalUrl = await this.shortenerService.redirectToOriginalUrl(code);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.redirect(HttpStatus.FOUND, originalUrl);
+  async redirect(@Param() { code }: VerifyUrlCodeDto) {
+    const url = await this.shortenerService.resolve(code);
+    return { url };
   }
 
-  @Post()
-  @HttpCode(HttpStatus.CREATED)
+  @Post('create')
   @UseGuards(ThrottlerGuard)
+  @HttpCode(HttpStatus.CREATED)
+  @ResponseMessage('Short-Url created.')
   createShortUrl(@Body() body: CreateUrlDto) {
-    return this.shortenerService.createShortUrl(body.url);
+    return this.shortenerService.create(body.url);
   }
 
   @Post('verify')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
   verifyUrlCode(@Body() { code }: VerifyUrlCodeDto) {
-    return this.shortenerService.verifyStoredCode(code);
-  }
-
-  @Delete('delete')
-  @ApiSecurity('admin-api-key')
-  @HttpCode(HttpStatus.OK)
-  @UseGuards(AdminApiKeyGuard)
-  cleanDeletedUrls() {
-    return this.shortenerService.cleanDeletedUrls();
+    return this.shortenerService.verify(code);
   }
 }

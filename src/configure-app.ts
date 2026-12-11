@@ -4,11 +4,11 @@ import {
   VERSION_NEUTRAL,
   VersioningType,
 } from '@nestjs/common';
-import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import basicAuth from 'express-basic-auth';
+import { serializeBigInt } from './common/functions.js';
 
 const swaggerUrl = process.env['SWAGGER_URL'];
 
@@ -32,7 +32,6 @@ export function configureApp(app: NestExpressApplication): void {
     }),
   );
   app.useBodyParser('json', { limit: '10kb' });
-  app.useGlobalFilters(new HttpExceptionFilter());
   app.enableShutdownHooks();
   app.setGlobalPrefix('api', {
     exclude: [{ path: ':code', method: RequestMethod.GET }],
@@ -48,6 +47,7 @@ export function configureApp(app: NestExpressApplication): void {
       forbidNonWhitelisted: true,
     }),
   );
+  app.getHttpAdapter().getInstance().set('json replacer', serializeBigInt);
 
   app.use(
     [swaggerUrl, `${swaggerUrl}-json`, `${swaggerUrl}-yaml`],

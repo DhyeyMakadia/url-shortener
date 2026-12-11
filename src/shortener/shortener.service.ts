@@ -13,66 +13,74 @@ import {
   URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
   URL_EXPIRY_GRACE_PERIOD_DAYS,
 } from '../common/constants.js';
-import { or } from '@prisma/orm-postgres/orm-client';
-import { addDays } from '../common/functions.js';
+import { addDays, formatUrlResponse } from '../common/functions.js';
 import { Cron } from '@nestjs/schedule';
 import { RedisLockService } from '../redis/redis-lock.service.js';
+import { UrlsRepository } from '../urls/urls.repository.js';
+import { isUniqueConstraintViolation } from '../common/utils/database-error.util.js';
 
 @Injectable()
 export class ShortenerService {
   private readonly logger = new Logger(ShortenerService.name);
+  private readonly baseUrl: string;
+  private readonly keyVersion: number;
+  private readonly expiryDays: number;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly redisLockService: RedisLockService,
-  ) {}
+    private readonly urlsRepository: UrlsRepository,
+  ) {
+    this.baseUrl = configService.getOrThrow<string>('BASE_URL');
+    this.keyVersion = Number(
+      this.configService.get<string>('CURRENT_KEY_VERSION'),
+    );
+    this.expiryDays =
+      Number(this.configService.get<string>('URL_EXPIRY_DAYS')) ||
+      DEFAULT_URL_EXPIRY;
+  }
 
-  async redirectToOriginalUrl(code: string) {
+  async resolve(code: string) {
+    const url = await this.urlsRepository.findByCode(code);
     const now = new Date();
 
-    const response = await this.prisma.db.orm.public.Urls.where({
-      code,
-      isActive: true,
-      dateDeleted: null,
-    })
-      .where(({ expiresAt }) => or(expiresAt.isNull(), expiresAt.gt(now)))
-      .select('originalUrl')
-      .first();
-
-    if (!response) {
+    if (
+      !url ||
+      !url.isActive ||
+      url.dateDeleted ||
+      (url.expiresAt && new Date(url.expiresAt) <= now)
+    ) {
       throw new NotFoundException(
         'This short URL is invalid or no longer available.',
       );
     }
 
-    return response.originalUrl;
+    return url.originalUrl;
   }
 
-  async createShortUrl(url: string) {
-    const originalUrl = url.trim();
-    // .replace(/\/+$/, ''); // Keeping trailing slashes and url INTACT
-    const existingUrl = await this.getShortUrl(originalUrl);
-    if (existingUrl) {
-      return existingUrl;
+  async create(originalUrl: string) {
+    const urlData = await this.getShortUrl(originalUrl);
+    if (urlData) {
+      return urlData;
     }
 
     for (let attempt = 1; attempt <= MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
-      const { code, counter, keyVersion } = await this.generateCode();
+      const { code, counter } = await this.generateCode();
       try {
-        const response = await this.prisma.db.orm.public.Urls.create({
+        const response = await this.urlsRepository.create({
           code,
           originalUrl,
           expiresAt: this.getExpiryDate(),
           counter,
-          keyVersion,
+          keyVersion: this.keyVersion,
         });
-        return this.formShortUrl(response.code);
+        return formatUrlResponse(response, this.baseUrl);
       } catch (error) {
         if (isUniqueConstraintViolation(error, 'Urls_originalUrl_key')) {
-          const existingUrl = await this.getShortUrl(originalUrl);
-          if (existingUrl) {
-            return existingUrl;
+          const urlData = await this.getShortUrl(originalUrl);
+          if (urlData) {
+            return urlData;
           }
         }
         if (
@@ -86,22 +94,11 @@ export class ShortenerService {
     }
   }
 
-  async verifyStoredCode(code: string) {
-    const storedUrl = await this.prisma.db.orm.public.Urls.whereUnique({
-      code,
-    })
-      .select(
-        'counter',
-        'keyVersion',
-        'originalUrl',
-        'isActive',
-        'expiresAt',
-        'dateDeleted',
-      )
-      .first();
+  async verify(code: string) {
+    const storedUrl = await this.urlsRepository.findByCode(code);
 
     if (!storedUrl) {
-      throw new NotFoundException('Short URL code not found.');
+      throw new NotFoundException('Short URL not found.');
     }
 
     const { isActive, dateDeleted, expiresAt, originalUrl, counter } =
@@ -131,35 +128,20 @@ export class ShortenerService {
     };
   }
 
-  async cleanDeletedUrls() {
-    const deletedCount = await this.prisma.db.orm.public.Urls.where(
-      ({ dateDeleted }) => dateDeleted.isNotNull(),
-    ).deleteAndCount();
-
-    return {
-      message: 'Soft-deleted URLs permanently deleted.',
-      deletedCount,
-    };
-  }
-
   @Cron('0 0 2 * * *', {
     name: 'expired-url-cleanup',
     timeZone: 'Asia/Kolkata',
     waitForCompletion: true,
   })
-  private async softDeleteExpiredUrls() {
+  private async bulkDeleteExpiredUrls() {
     const deleteFn = async () => {
       const now = new Date();
-
       const gracePeriodCutoff = addDays(now, -URL_EXPIRY_GRACE_PERIOD_DAYS);
 
-      const deletedCount = await this.prisma.db.orm.public.Urls.where({
-        dateDeleted: null,
-      })
-        .where(({ expiresAt }) => expiresAt.lt(gracePeriodCutoff))
-        .updateAndCount({
-          dateDeleted: now,
-        });
+      const deletedCount = await this.urlsRepository.bulkDeleteExpired(
+        gracePeriodCutoff,
+        now,
+      );
 
       this.logger.log(
         `Expired URL cleanup completed successfully. Soft deleted urls: ${deletedCount}.`,
@@ -179,15 +161,11 @@ export class ShortenerService {
     }
   }
 
-  private async getShortUrl(originalUrl: string): Promise<null | string> {
-    const existingUrl = await this.prisma.db.orm.public.Urls.where({
-      originalUrl,
-      dateDeleted: null,
-    })
-      .select('id', 'code', 'expiresAt', 'isActive')
-      .first();
+  private async getShortUrl(originalUrl: string) {
+    const existingUrl =
+      await this.urlsRepository.findByOriginalUrl(originalUrl);
 
-    if (!existingUrl) {
+    if (!existingUrl || existingUrl.dateDeleted) {
       return null;
     }
 
@@ -201,24 +179,20 @@ export class ShortenerService {
       existingUrl.expiresAt &&
       new Date(existingUrl.expiresAt) <= new Date()
     ) {
-      await this.prisma.db.orm.public.Urls.whereUnique({
-        id: existingUrl.id,
-      }).update({
-        expiresAt: this.getExpiryDate(),
-      });
+      await this.urlsRepository.updateExpiry(
+        existingUrl.id,
+        this.getExpiryDate(),
+      );
     }
 
-    return this.formShortUrl(existingUrl.code);
+    return formatUrlResponse(existingUrl, this.baseUrl);
   }
 
   private async generateCode() {
-    const keyVersion = Number(
-      this.configService.get<string>('CURRENT_KEY_VERSION')!,
-    );
-    const secret = this.getSecretForVersion(keyVersion);
+    const secret = this.getSecretForVersion(this.keyVersion);
     const counter = await this.getNextCounter();
     const code = encryptCounter(counter, secret);
-    return { code, counter, keyVersion };
+    return { code, counter };
   }
 
   private async getNextCounter(): Promise<bigint> {
@@ -234,45 +208,14 @@ export class ShortenerService {
 
   private getSecretForVersion(version: number): string {
     const secret = this.configService.get<string>(`SECRET_KEY_V${version}`)!;
-
     if (!secret) {
       throw new Error(`Secret key version ${version} is not configured.`);
     }
-
     return secret;
   }
 
-  private formShortUrl(code: string): string {
-    const baseUrl = this.configService.get<string>('BASE_URL');
-
-    if (!baseUrl) {
-      throw new Error(`BASE_URL is not configured.`);
-    }
-
-    return `${baseUrl}/${code}`;
-  }
-
   private getExpiryDate(): Date {
-    const expiryDays =
-      Number(this.configService.get<string>('URL_EXPIRY_DAYS')) ||
-      DEFAULT_URL_EXPIRY;
     const now = new Date();
-    return addDays(now, expiryDays);
+    return addDays(now, this.expiryDays);
   }
-}
-
-function isUniqueConstraintViolation(
-  error: unknown,
-  constraint: string,
-): boolean {
-  if (typeof error !== 'object' || error === null) {
-    return false;
-  }
-
-  const dbError = error as {
-    sqlState?: string;
-    constraint?: string;
-  };
-
-  return dbError.sqlState === '23505' && dbError.constraint === constraint;
 }

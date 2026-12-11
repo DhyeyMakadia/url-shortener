@@ -8,6 +8,11 @@ import { validateEnvironment } from './config/env.validation.js';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RedisModule } from './redis/redis.module.js';
+import { AdminModule } from './admin/admin.module.js';
+import { UrlsModule } from './urls/urls.module.js';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { HttpResponseInterceptor } from './common/interceptors/http-response.interceptor.js';
 
 @Module({
   imports: [
@@ -18,8 +23,15 @@ import { RedisModule } from './redis/redis.module.js';
     ShortenerModule,
     PrismaModule,
     RedisModule,
+    AdminModule,
+    UrlsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: HttpResponseInterceptor },
+
+    AppService,
+  ],
 })
 export class AppModule {}

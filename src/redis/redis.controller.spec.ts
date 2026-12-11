@@ -8,7 +8,12 @@ describe('RedisController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [RedisController],
-      providers: [RedisService],
+      providers: [
+        {
+          provide: RedisService,
+          useValue: {},
+        },
+      ],
     }).compile();
 
     controller = module.get<RedisController>(RedisController);

@@ -47,7 +47,6 @@ export class HttpResponseInterceptor implements NestInterceptor {
               message,
               data: data ?? null,
               timestamp: new Date().toISOString(),
-              path: request.originalUrl,
             },
       ),
     );

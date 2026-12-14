@@ -102,6 +102,10 @@ export class AdminUrlsService {
     return url;
   }
 
+  getStats() {
+    return this.urlsRepository.getStats();
+  }
+
   async update(id: string, updates: UpdateUrlInput) {
     const data = this.buildUpdateData(updates);
 

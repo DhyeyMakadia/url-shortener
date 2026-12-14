@@ -28,7 +28,19 @@ import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 export class AdminUrlsController {
   constructor(private readonly adminUrlsService: AdminUrlsService) {}
 
+  @Get('stats')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get URL statistics' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Returns URL statistics for the admin dashboard.',
+  })
+  getStats() {
+    return this.adminUrlsService.getStats();
+  }
+
   @Get()
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get all URLs with pagination' })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -39,6 +51,7 @@ export class AdminUrlsController {
   }
 
   @Get(':id')
+  @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get URL details by ID' })
   @ApiParam({
     name: 'id',

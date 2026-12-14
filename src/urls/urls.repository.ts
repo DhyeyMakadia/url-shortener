@@ -4,6 +4,7 @@ import type { UpdateUrlData, UrlFilters } from './types.js';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { addDays } from '../common/functions.js';
 import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
+import { param } from '@prisma/orm-postgres/relational-core';
 
 @Injectable()
 export class UrlsRepository {
@@ -28,7 +29,7 @@ export class UrlsRepository {
       .limit(limit)
       .offset((page - 1) * limit)
       .orderBy([
-        (p) => (order === 'asc' ? p[sortBy].asc() : p[sortBy].desc()),
+        (q) => (order === 'asc' ? q[sortBy].asc() : q[sortBy].desc()),
         ({ id }) => id.desc(),
       ])
       .all();
@@ -50,6 +51,90 @@ export class UrlsRepository {
     return this.prisma.db.orm.public.Urls.where({
       originalUrl,
     }).first();
+  }
+
+  async getStats() {
+    const now = new Date();
+    const expiryWithGrace = addDays(now, URL_EXPIRING_SOON_DAYS);
+
+    const urls = this.prisma.db.sql.public.Urls;
+
+    const nowParam = param(now, {
+      codecId: urls.columns.expiresAt.codecId,
+    });
+
+    const expiryWithGraceParam = param(expiryWithGrace, {
+      codecId: urls.columns.expiresAt.codecId,
+    });
+
+    const plan = urls
+      .select((f, fns) => ({
+        // All records.
+        total: fns.count(),
+
+        // P1: all deleted records.
+        deleted: fns.raw`
+        COUNT(*) FILTER (
+          WHERE ${f.dateDeleted} IS NOT NULL
+        )
+      `.returns('pg/int8number@1'),
+
+        // P2: expired and not deleted.
+        expired: fns.raw`
+        COUNT(*) FILTER (
+          WHERE ${f.dateDeleted} IS NULL
+          AND ${f.expiresAt} <= ${nowParam}
+        )
+      `.returns('pg/int8number@1'),
+
+        // Active, not deleted, and not expired.
+        active: fns.raw`
+        COUNT(*) FILTER (
+          WHERE ${f.dateDeleted} IS NULL
+          AND ${f.isActive} = TRUE
+          AND (
+            ${f.expiresAt} > ${nowParam}
+            OR ${f.expiresAt} IS NULL
+          )
+        )
+      `.returns('pg/int8number@1'),
+
+        // Inactive, not deleted, and not expired.
+        inactive: fns.raw`
+        COUNT(*) FILTER (
+          WHERE ${f.dateDeleted} IS NULL
+          AND ${f.isActive} = FALSE
+          AND (
+            ${f.expiresAt} > ${nowParam}
+            OR ${f.expiresAt} IS NULL
+          )
+        )
+      `.returns('pg/int8number@1'),
+
+        // Subset of active.
+        expiringSoon: fns.raw`
+        COUNT(*) FILTER (
+          WHERE ${f.dateDeleted} IS NULL
+          AND ${f.isActive} = TRUE
+          AND ${f.expiresAt} > ${nowParam}
+          AND ${f.expiresAt} <= ${expiryWithGraceParam}
+        )
+      `.returns('pg/int8number@1'),
+
+        // Subset of active.
+        neverExpiring: fns.raw`
+        COUNT(*) FILTER (
+          WHERE ${f.dateDeleted} IS NULL
+          AND ${f.isActive} = TRUE
+          AND ${f.expiresAt} IS NULL
+        )
+      `.returns('pg/int8number@1'),
+      }))
+      .build();
+
+    const [stats] = await this.prisma.db.query(plan);
+
+    return stats;
   }
 
   create(data: {

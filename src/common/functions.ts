@@ -1,6 +1,6 @@
 import { Scalars } from '@prisma/orm-postgres/contract-types';
 import { Models } from '../prisma/contract.js';
-import { UrlResponse } from '../urls/types.js';
+import { UrlResponse } from './types/urls.types.js';
 
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 24 * 60 * 60 * 1000);

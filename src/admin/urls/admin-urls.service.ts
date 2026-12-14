@@ -8,10 +8,10 @@ import { UrlsRepository } from '../../urls/urls.repository.js';
 import { isUniqueConstraintViolation } from '../../common/utils/database-error.util.js';
 import { ConfigService } from '@nestjs/config';
 import type {
-  UpdateUrlData,
-  UpdateUrlInput,
+  UrlUpdateData,
+  UrlUpdateInput,
   UrlFilters,
-} from '../../urls/types.js';
+} from '../../common/types/urls.types.js';
 import { formatUrlResponse } from '../../common/functions.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 
@@ -106,7 +106,7 @@ export class AdminUrlsService {
     return this.urlsRepository.getStats();
   }
 
-  async update(id: string, updates: UpdateUrlInput) {
+  async update(id: string, updates: UrlUpdateInput) {
     const data = this.buildUpdateData(updates);
 
     const existingUrl = await this.urlsRepository.findById(id);
@@ -172,8 +172,8 @@ export class AdminUrlsService {
     url,
     isActive,
     expiresAt,
-  }: UpdateUrlInput): UpdateUrlData {
-    const data: UpdateUrlData = {};
+  }: UrlUpdateInput): UrlUpdateData {
+    const data: UrlUpdateData = {};
 
     if (url !== undefined) {
       data.originalUrl = url;

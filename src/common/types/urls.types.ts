@@ -1,10 +1,10 @@
-export type UpdateUrlData = {
+export type UrlUpdateData = {
   originalUrl?: string;
   isActive?: boolean;
   expiresAt?: Date | null;
 };
 
-export type UpdateUrlInput = {
+export type UrlUpdateInput = {
   url?: string;
   isActive?: boolean;
   expiresAt?: string | null;

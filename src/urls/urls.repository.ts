@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { UpdateUrlData, UrlFilters } from './types.js';
+import type { UrlUpdateData, UrlFilters } from '../common/types/urls.types.js';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { addDays } from '../common/functions.js';
 import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
@@ -147,7 +147,7 @@ export class UrlsRepository {
     return this.prisma.db.orm.public.Urls.create(data);
   }
 
-  updateById(id: string, data: UpdateUrlData) {
+  updateById(id: string, data: UrlUpdateData) {
     return this.prisma.db.orm.public.Urls.where({
       id,
       dateDeleted: null,

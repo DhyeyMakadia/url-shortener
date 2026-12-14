@@ -1,4 +1,32 @@
 // use prisma-8
+enum RestrictionMatchType {
+  DOMAIN
+  URL
+  URL_PREFIX
+  RESOURCE
+  IP
+}
+
+enum RestrictionCategory {
+  MALWARE
+  PHISHING
+  SPAM
+  PROHIBITED_CONTENT
+  ADMINISTRATIVE
+  OTHER
+}
+
+enum RestrictionAction {
+  BLOCK
+  WARN
+  FLAG
+}
+
+enum RestrictionSource {
+  MANUAL
+  THREAT_INTELLIGENCE
+  SYSTEM
+}
 
 model Urls {
   id          Uuid           @id @onCreate(uuid())
@@ -12,4 +40,49 @@ model Urls {
   dateDeleted DateTime?
   createdAt   DateTime       @default(now()) @onCreate(now())
   updatedAt   DateTime       @default(now()) @onUpdate(now())
+}
+
+model RestrictionGroups {
+  id          String                  @id @onCreate(uuid())
+  name        String
+  description Text?
+  isActive    Boolean                 @default(true)
+
+  createdAt   DateTime                @default(now())
+  updatedAt   DateTime                @default(now()) @onUpdate(now())
+  dateDeleted DateTime?
+
+  policies    RestrictionPolicies[]
+
+  @@index([isActive])
+}
+
+model RestrictionPolicies {
+  id                String                @id @onCreate(uuid())
+  matchType         RestrictionMatchType
+  matchValue        Text
+
+  category          RestrictionCategory
+  action            RestrictionAction     @default(BLOCK)
+  source            RestrictionSource     @default(MANUAL)
+
+  includeSubdomains Boolean               @default(true)
+  isActive          Boolean               @default(true)
+
+  tags              String[]              @default([])
+  reason            Text?
+  priority          Int                   @default(100)
+  expiresAt         DateTime?
+
+  groupId           String?
+  group             RestrictionGroups?    @relation(fields: [groupId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @default(now()) @onUpdate(now())
+  dateDeleted       DateTime?
+
+  @@index([matchType, isActive])
+  @@index([category, isActive])
+  @@index([groupId, isActive])
+  @@index([expiresAt])
 }

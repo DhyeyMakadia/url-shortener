@@ -11,7 +11,7 @@ import type {
   UrlUpdateData,
   UrlUpdateInput,
   UrlFilters,
-} from '../../common/types/urls.types.js';
+} from '../../urls/urls.types.js';
 import { formatUrlResponse } from '../../common/functions.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 

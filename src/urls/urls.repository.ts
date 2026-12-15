@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { UrlUpdateData, UrlFilters } from '../common/types/urls.types.js';
+import type { UrlUpdateData, UrlFilters } from './urls.types.js';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { addDays } from '../common/functions.js';
 import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
@@ -10,7 +10,7 @@ import { param } from '@prisma/orm-postgres/relational-core';
 export class UrlsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  countAll(filters: UrlFilters) {
+  async countAll(filters: UrlFilters) {
     const query = this.getFilteredUrlsQuery(filters);
     return query
       .aggregate(({ count }) => ({ total: count() }))

@@ -13,6 +13,7 @@ import { UrlsModule } from './urls/urls.module.js';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { HttpResponseInterceptor } from './common/interceptors/http-response.interceptor.js';
+import { UrlSafetyModule } from './url-safety/url-safety.module.js';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { HttpResponseInterceptor } from './common/interceptors/http-response.int
     RedisModule,
     AdminModule,
     UrlsModule,
+    UrlSafetyModule,
   ],
   controllers: [AppController],
   providers: [

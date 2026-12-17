@@ -4,31 +4,44 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import {
   PolicyCreateInput,
   PolicyFilters,
-  PolicyOrderType,
-  PolicySortByType,
   PolicyUpdateInput,
 } from './url-safety.types.js';
+import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
+import { addDays } from '../common/functions.js';
 
 @Injectable()
 export class UrlSafetyPolicyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  findAll(
-    page: number,
-    limit: number,
-    sortBy: PolicySortByType,
-    order: PolicyOrderType,
-    filters: PolicyFilters,
-  ) {
-    const query = this.filteredQuery(filters);
-    return query
-      .limit(limit)
-      .offset((page - 1) * limit)
-      .orderBy([
-        (q) => (order === 'asc' ? q[sortBy].asc() : q[sortBy].desc()),
-        ({ id }) => id.desc(),
-      ])
-      .all();
+  async findAll(filters: PolicyFilters) {
+    const { page, limit, sortBy, order } = filters;
+
+    const policies = this.filteredQuery(filters);
+
+    const [data, total] = await Promise.all([
+      policies
+        .limit(limit)
+        .offset((page - 1) * limit)
+        .orderBy([(q) => q[sortBy][order](), ({ id }) => id.asc()])
+        .all(),
+      policies
+        .aggregate(({ count }) => ({ total: count() }))
+        .then(({ total }) => total),
+    ]);
+
+    const totalPages = Math.ceil(total / limit);
+
+    return {
+      data,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1 && total > 0,
+      },
+    };
   }
 
   findById(id: string) {
@@ -72,10 +85,49 @@ export class UrlSafetyPolicyRepository {
   }
 
   private filteredQuery(filters: PolicyFilters) {
-    const { search } = filters;
+    const {
+      search,
+      deleted,
+      status,
+      type,
+      category,
+      action,
+      source,
+      expiryStatus,
+    } = filters;
     let query = this.prisma.db.orm.public.RestrictionPolicies;
 
-    // SEARCH (value, reason, tags)
+    // Deleted status
+    if (deleted === true) {
+      query = query.where((q) => q.dateDeleted.isNotNull());
+    } else if (deleted === false) {
+      query = query.where((q) => q.dateDeleted.isNull());
+    }
+
+    // Active / inactive status
+    if (status === 'active') {
+      query = query.where({ isActive: true });
+    } else if (status === 'inactive') {
+      query = query.where({ isActive: false });
+    }
+
+    if (type) {
+      query = query.where({ type });
+    }
+
+    if (category) {
+      query = query.where({ category });
+    }
+
+    if (action) {
+      query = query.where({ action });
+    }
+
+    if (source) {
+      query = query.where({ source });
+    }
+
+    // SEARCH (value, reason, type, category, action, source)
     if (search) {
       const pattern = `%${search}%`;
       query = query.where((q) =>
@@ -86,9 +138,32 @@ export class UrlSafetyPolicyRepository {
           q.action.ilike(pattern),
           q.source.ilike(pattern),
           q.reason.ilike(pattern),
-          q.tags.ilike(pattern),
         ),
       );
+    }
+
+    // EXPIRY STATUS (exipresAt)
+    const now = new Date();
+    switch (expiryStatus) {
+      case 'valid':
+        query = query.where((q) =>
+          or(q.expiresAt.gt(now), q.expiresAt.isNull()),
+        );
+        break;
+      case 'expired':
+        query = query.where((q) => q.expiresAt.lte(now));
+        break;
+      case 'expiringSoon': {
+        const expiryLimit = addDays(now, URL_EXPIRING_SOON_DAYS);
+
+        query = query.where((q) =>
+          and(q.expiresAt.gt(now), q.expiresAt.lte(expiryLimit)),
+        );
+        break;
+      }
+      case 'never':
+        query = query.where((q) => q.expiresAt.isNull());
+        break;
     }
 
     return query;

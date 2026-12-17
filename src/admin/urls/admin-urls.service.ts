@@ -83,7 +83,7 @@ export class AdminUrlsService {
 
     return {
       data: urls.map((d) => formatUrlResponse(d, this.baseUrl)),
-      meta: {
+      pagination: {
         total,
         page,
         limit,

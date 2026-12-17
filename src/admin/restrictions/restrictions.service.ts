@@ -16,6 +16,7 @@ import { VALUE_HINTS } from '../../url-safety/validators/is-restriction-value.va
 import { isValidRuleValue } from '../../url-safety/restriction.evaluator.js';
 import { RESTRICTION_TYPE } from '../../url-safety/url-safety.constants.js';
 import { UrlSafetyGroupRepository } from '../../url-safety/url-safety-group.repository.js';
+import { GetRestrictionPoliciesQueryDto } from './dtos/get-restriction-policies-query.dto.js';
 
 @Injectable()
 export class RestrictionsService {
@@ -24,6 +25,10 @@ export class RestrictionsService {
     private readonly groupRepository: UrlSafetyGroupRepository,
     private readonly urlSafetyService: UrlSafetyService,
   ) {}
+
+  async findAll(query: GetRestrictionPoliciesQueryDto) {
+    return this.policyRepository.findAll(query);
+  }
 
   async createPolicy(dto: CreateRestrictionPolicyDto) {
     const now = new Date();

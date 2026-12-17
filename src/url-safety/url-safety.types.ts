@@ -51,18 +51,22 @@ export type PolicySortByType =
 export type PolicyOrderType = 'asc' | 'desc';
 
 export type PolicyFilters = {
+  page: number;
+  limit: number;
+  sortBy: PolicySortByType;
+  order: PolicyOrderType;
+  status?: 'active' | 'inactive';
+  deleted?: boolean;
   type?: RestrictionType;
   category?: RestrictionCategory;
   action?: RestrictionAction;
   source?: RestrictionSource;
-  status?: 'active' | 'inactive';
-  deleted?: boolean;
   search?: string;
   expiryStatus?: 'valid' | 'expiringSoon' | 'expired' | 'never';
-  createdTo?: Date;
-  createdFrom?: Date;
-  expiresFrom?: Date;
-  expiresTo?: Date;
+  // createdTo?: Date;
+  // createdFrom?: Date;
+  // expiresFrom?: Date;
+  // expiresTo?: Date;
 };
 
 export type PolicyCreateInput = {

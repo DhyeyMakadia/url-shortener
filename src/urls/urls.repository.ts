@@ -221,8 +221,9 @@ export class UrlsRepository {
 
     // SEARCH (code, originalUrl)
     if (search) {
+      const pattern = `%${search}%`;
       query = query.where((q) =>
-        or(q.code.ilike(`%${search}%`), q.originalUrl.ilike(`%${search}%`)),
+        or(q.code.ilike(pattern), q.originalUrl.ilike(pattern)),
       );
     }
 

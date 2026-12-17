@@ -1,9 +1,6 @@
 import { isIP } from 'node:net';
 
-import type {
-  RestrictionMatchType,
-  RestrictionRule,
-} from './url-safety.types.js';
+import type { RestrictionType, RestrictionRule } from './url-safety.types.js';
 
 /*
  * Default rules: the same kind of rules as database rows, written in code so they
@@ -72,12 +69,12 @@ export const URL_SHORTENER_DOMAINS: readonly string[] = [
  * they are reported as the deciding rule ahead of admin BLOCK rules on the same URL.
  */
 const defaultRule = (
-  matchType: RestrictionMatchType,
-  matchValue: string,
+  type: RestrictionType,
+  value: string,
 ): RestrictionRule => ({
-  id: `system:${matchType.toLowerCase()}:${matchValue}`,
-  matchType,
-  matchValue,
+  id: `system:${type.toLowerCase()}:${value}`,
+  type,
+  value,
   category: 'ADMINISTRATIVE',
   action: 'BLOCK',
   source: 'SYSTEM',

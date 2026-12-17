@@ -1,8 +1,9 @@
 import type {
   PolicyMatcher,
   RestrictionAction,
-  RestrictionMatchType,
+  RestrictionType,
   RestrictionRule,
+  RestrictionReason,
 } from './url-safety.types.js';
 
 import { domainPolicyMatcher } from './matchers/domain.matcher.js';
@@ -14,10 +15,10 @@ import { urlPrefixPolicyMatcher } from './matchers/url-prefix.matcher.js';
 /**
  * Every match type and the matcher that handles it. This is the only place a match
  * type is wired in. `specificity` breaks ties between equal rules: lower = narrower.
- * TypeScript refuses to compile until every RestrictionMatchType has an entry here.
+ * TypeScript refuses to compile until every RestrictionType has an entry here.
  */
 const MATCHERS: Record<
-  RestrictionMatchType,
+  RestrictionType,
   { matcher: PolicyMatcher; specificity: number }
 > = {
   URL: { matcher: urlPolicyMatcher, specificity: 1 },
@@ -51,10 +52,10 @@ export interface RestrictionEvaluation {
   /** Every live rule that matched, winner first. */
   matches: RestrictionRule[];
   /** Set when the URL was blocked before any rule was checked. */
-  unsafeReason?: 'INVALID_URL' | 'EMBEDDED_CREDENTIALS';
+  reason: RestrictionReason | null;
 }
 
-const isKnownType = (type: string): type is RestrictionMatchType =>
+const isKnownType = (type: string): type is RestrictionType =>
   Object.hasOwn(MATCHERS, type);
 
 const isValidPriority = (priority: number): boolean =>
@@ -62,36 +63,53 @@ const isValidPriority = (priority: number): boolean =>
   priority >= MIN_PRIORITY &&
   priority <= MAX_PRIORITY;
 
-/** Winner order: action, then priority, then the narrower match type, then id. */
+/** Winner order: action, then priority, then the narrower type, then id. */
 const compareRules = (a: RestrictionRule, b: RestrictionRule): number =>
   ACTION_ORDER[a.action] - ACTION_ORDER[b.action] ||
   a.priority - b.priority ||
-  MATCHERS[a.matchType].specificity - MATCHERS[b.matchType].specificity ||
+  MATCHERS[a.type].specificity - MATCHERS[b.type].specificity ||
   a.id.localeCompare(b.id);
+
+/** Helper to validate value based on type */
+export function isValidRuleValue(
+  type: RestrictionType,
+  value: string,
+): boolean {
+  const probe: RestrictionRule = {
+    id: 'validation',
+    type,
+    value,
+    category: 'OTHER',
+    action: 'BLOCK',
+    source: 'MANUAL',
+    priority: 1,
+    includeSubdomains: true,
+    expiresAt: null,
+    groupId: null,
+  };
+  return MATCHERS[type].matcher([probe]).invalid.length === 0;
+}
 
 /**
  * Prepare all rules once: database rules plus default rules. Call at startup and
- * after any admin change. Each rule goes to the matcher for its match type.
+ * after any admin change. Each rule goes to the matcher for its type.
  */
 export function compileRestrictionRules(
   rules: readonly RestrictionRule[],
   now: Date = new Date(),
 ): CompiledRestrictionRules {
   const invalid: RestrictionRule[] = [];
-  const rulesByType = new Map<RestrictionMatchType, RestrictionRule[]>();
+  const rulesByType = new Map<RestrictionType, RestrictionRule[]>();
 
   for (const rule of rules) {
     if (rule.expiresAt && rule.expiresAt <= now) continue; // already over: skip silently
 
-    if (!isKnownType(rule.matchType) || !isValidPriority(rule.priority)) {
+    if (!isKnownType(rule.type) || !isValidPriority(rule.priority)) {
       invalid.push(rule);
       continue;
     }
 
-    rulesByType.set(rule.matchType, [
-      ...(rulesByType.get(rule.matchType) ?? []),
-      rule,
-    ]);
+    rulesByType.set(rule.type, [...(rulesByType.get(rule.type) ?? []), rule]);
   }
 
   const find = [...rulesByType].map(([type, typeRules]) => {
@@ -122,7 +140,7 @@ export function evaluateRestrictionRules(
       action: 'BLOCK',
       policy: null,
       matches: [],
-      unsafeReason: 'INVALID_URL',
+      reason: 'INVALID_URL',
     };
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
@@ -130,7 +148,7 @@ export function evaluateRestrictionRules(
       action: 'BLOCK',
       policy: null,
       matches: [],
-      unsafeReason: 'INVALID_URL',
+      reason: 'INVALID_URL',
     };
   }
   if (url.username || url.password) {
@@ -138,7 +156,7 @@ export function evaluateRestrictionRules(
       action: 'BLOCK',
       policy: null,
       matches: [],
-      unsafeReason: 'EMBEDDED_CREDENTIALS',
+      reason: 'EMBEDDED_CREDENTIALS',
     };
   }
 
@@ -148,5 +166,10 @@ export function evaluateRestrictionRules(
     .sort(compareRules);
 
   const winner = matches[0] ?? null;
-  return { action: winner?.action ?? 'ALLOW', policy: winner, matches };
+  return {
+    action: winner?.action ?? 'ALLOW',
+    reason: winner ? 'POLICY_VIOLATION' : null,
+    policy: winner,
+    matches,
+  };
 }

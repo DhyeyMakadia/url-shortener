@@ -1,7 +1,21 @@
-import { Controller } from '@nestjs/common';
+import {
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { UrlSafetyService } from './url-safety.service.js';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('url-safety')
 export class UrlSafetyController {
   constructor(private readonly urlSafetyService: UrlSafetyService) {}
+
+  @Post('reload')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(ThrottlerGuard)
+  reload() {
+    return this.urlSafetyService.reload();
+  }
 }

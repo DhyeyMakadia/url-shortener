@@ -29,3 +29,11 @@ export type UrlFilters = {
   expiresFrom?: Date;
   expiresTo?: Date;
 };
+
+export type UrlCreateInput = {
+  code: string;
+  originalUrl: string;
+  expiresAt: Date;
+  counter: bigint;
+  keyVersion: number;
+};

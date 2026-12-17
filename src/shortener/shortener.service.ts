@@ -1,6 +1,9 @@
 import {
   ConflictException,
+  ForbiddenException,
+  GoneException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +11,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { encryptCounter } from '../common/utils/secret-code.util.js';
 import { ConfigService } from '@nestjs/config';
 import {
+  CLS_KEYS,
   DEFAULT_URL_EXPIRY,
   MAX_CODE_GENERATION_ATTEMPTS,
   URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
@@ -18,6 +22,15 @@ import { Cron } from '@nestjs/schedule';
 import { RedisLockService } from '../redis/redis-lock.service.js';
 import { UrlsRepository } from '../urls/urls.repository.js';
 import { isUniqueConstraintViolation } from '../common/utils/database-error.util.js';
+import { UrlSafetyService } from '../url-safety/url-safety.service.js';
+import {
+  RESTRICTION_ACTION,
+  RESTRICTION_MESSAGES,
+  RESTRICTION_WARNING_CODE,
+  RESTRICTION_WARNING_MESSAGE,
+} from '../url-safety/url-safety.constants.js';
+import { ClsService } from 'nestjs-cls';
+import { RestrictionWarning } from '../url-safety/url-safety.types.js';
 
 @Injectable()
 export class ShortenerService {
@@ -31,6 +44,8 @@ export class ShortenerService {
     private readonly configService: ConfigService,
     private readonly redisLockService: RedisLockService,
     private readonly urlsRepository: UrlsRepository,
+    private readonly urlSafetyService: UrlSafetyService,
+    private readonly cls: ClsService,
   ) {
     this.baseUrl = configService.getOrThrow<string>('BASE_URL');
     this.keyVersion = Number(
@@ -44,6 +59,8 @@ export class ShortenerService {
   async resolve(code: string) {
     const url = await this.urlsRepository.findByCode(code);
     const now = new Date();
+
+    this.enforceUrlSafety(url?.originalUrl ?? '', 'REDIRECT');
 
     if (
       !url ||
@@ -60,38 +77,13 @@ export class ShortenerService {
   }
 
   async create(originalUrl: string) {
-    const urlData = await this.getShortUrl(originalUrl);
-    if (urlData) {
-      return urlData;
-    }
+    this.enforceUrlSafety(originalUrl, 'SAVE');
 
-    for (let attempt = 1; attempt <= MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
-      const { code, counter } = await this.generateCode();
-      try {
-        const response = await this.urlsRepository.create({
-          code,
-          originalUrl,
-          expiresAt: this.getExpiryDate(),
-          counter,
-          keyVersion: this.keyVersion,
-        });
-        return formatUrlResponse(response, this.baseUrl);
-      } catch (error) {
-        if (isUniqueConstraintViolation(error, 'Urls_originalUrl_key')) {
-          const urlData = await this.getShortUrl(originalUrl);
-          if (urlData) {
-            return urlData;
-          }
-        }
-        if (
-          isUniqueConstraintViolation(error, 'Urls_code_key') &&
-          attempt < MAX_CODE_GENERATION_ATTEMPTS
-        ) {
-          continue;
-        }
-        throw error;
-      }
-    }
+    const data =
+      (await this.checkExisting(originalUrl)) ??
+      (await this.insertUrl(originalUrl));
+
+    return formatUrlResponse(data, this.baseUrl);
   }
 
   async verify(code: string) {
@@ -128,64 +120,61 @@ export class ShortenerService {
     };
   }
 
-  @Cron('0 0 2 * * *', {
-    name: 'expired-url-cleanup',
-    timeZone: 'Asia/Kolkata',
-    waitForCompletion: true,
-  })
-  private async bulkDeleteExpiredUrls() {
-    const deleteFn = async () => {
-      const now = new Date();
-      const gracePeriodCutoff = addDays(now, -URL_EXPIRY_GRACE_PERIOD_DAYS);
-
-      const deletedCount = await this.urlsRepository.bulkDeleteExpired(
-        gracePeriodCutoff,
-        now,
-      );
-
-      this.logger.log(
-        `Expired URL cleanup completed successfully. Soft deleted urls: ${deletedCount}.`,
-      );
-    };
-
-    const isLockAvailable = await this.redisLockService.executeWithLock(
-      'locks:url-shortener:expired-url-cleanup',
-      URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
-      deleteFn,
-    );
-
-    if (!isLockAvailable) {
-      this.logger.debug(
-        'Expired URL cleanup skipped because another instance holds the lock.',
-      );
+  private async insertUrl(originalUrl: string) {
+    for (let attempt = 1; attempt <= MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
+      const { code, counter } = await this.generateCode();
+      try {
+        return await this.urlsRepository.create({
+          code,
+          originalUrl,
+          expiresAt: this.getExpiryDate(),
+          counter,
+          keyVersion: this.keyVersion,
+        });
+      } catch (error) {
+        if (isUniqueConstraintViolation(error, 'Urls_originalUrl_key')) {
+          const existing = await this.checkExisting(originalUrl);
+          if (existing) return existing;
+        }
+        if (
+          isUniqueConstraintViolation(error, 'Urls_code_key') &&
+          attempt < MAX_CODE_GENERATION_ATTEMPTS
+        ) {
+          continue;
+        }
+        throw error;
+      }
     }
+    throw new InternalServerErrorException(
+      'Unable to generate a unique short URL.',
+    );
   }
 
-  private async getShortUrl(originalUrl: string) {
-    const existingUrl =
-      await this.urlsRepository.findByOriginalUrl(originalUrl);
+  private async checkExisting(originalUrl: string) {
+    const existing = await this.urlsRepository.findByOriginalUrl(originalUrl);
 
-    if (!existingUrl || existingUrl.dateDeleted) {
-      return null;
+    if (!existing) return null;
+
+    if (existing.dateDeleted) {
+      throw new ConflictException(
+        'This URL was removed and cannot be shortened again. Please contact the administrator.',
+      );
     }
 
-    if (!existingUrl.isActive) {
+    if (!existing.isActive) {
       throw new ConflictException(
         'This URL is inactive. Please contact the administrator.',
       );
     }
 
-    if (
-      existingUrl.expiresAt &&
-      new Date(existingUrl.expiresAt) <= new Date()
-    ) {
-      await this.urlsRepository.updateExpiry(
-        existingUrl.id,
+    if (existing.expiresAt && new Date(existing.expiresAt) <= new Date()) {
+      return this.urlsRepository.updateExpiry(
+        existing.id,
         this.getExpiryDate(),
       );
     }
 
-    return formatUrlResponse(existingUrl, this.baseUrl);
+    return existing;
   }
 
   private async generateCode() {
@@ -217,5 +206,71 @@ export class ShortenerService {
   private getExpiryDate(): Date {
     const now = new Date();
     return addDays(now, this.expiryDays);
+  }
+
+  private enforceUrlSafety(url: string, context: 'SAVE' | 'REDIRECT'): void {
+    const evaluation = this.urlSafetyService.evaluate(url);
+    const { action, reason, policy } = evaluation;
+
+    switch (action) {
+      case RESTRICTION_ACTION.Block:
+        throw context === 'REDIRECT'
+          ? new GoneException('This link has been disabled.')
+          : new ForbiddenException(
+              RESTRICTION_MESSAGES[reason ?? 'POLICY_VIOLATION'],
+            );
+
+      case RESTRICTION_ACTION.Warn:
+        if (policy) {
+          const warningObj = {
+            code: RESTRICTION_WARNING_CODE,
+            message: RESTRICTION_WARNING_MESSAGE,
+            category: policy.category,
+          };
+          const warnings =
+            this.cls.get<RestrictionWarning[]>(CLS_KEYS.WARNINGS) ?? [];
+          this.cls.set(CLS_KEYS.WARNINGS, [...warnings, warningObj]);
+        }
+        break;
+
+      case RESTRICTION_ACTION.Flag:
+        this.logger.warn(
+          `Flagged URL ${context === 'REDIRECT' ? 'visited' : 'saved'} (rule ${policy?.id}, ${policy?.category}): ${url}`,
+        );
+        break;
+    }
+  }
+
+  @Cron('0 0 2 * * *', {
+    name: 'expired-url-cleanup',
+    timeZone: 'Asia/Kolkata',
+    waitForCompletion: true,
+  })
+  private async bulkDeleteExpiredUrls() {
+    const deleteFn = async () => {
+      const now = new Date();
+      const gracePeriodCutoff = addDays(now, -URL_EXPIRY_GRACE_PERIOD_DAYS);
+
+      const deletedCount = await this.urlsRepository.bulkDeleteExpired(
+        gracePeriodCutoff,
+        now,
+      );
+
+      this.logger.log(
+        `Expired URL cleanup completed successfully. Soft deleted urls: ${deletedCount}.`,
+      );
+    };
+
+    const isLockAvailable = await this.redisLockService.executeWithLock(
+      'locks:url-shortener:expired-url-cleanup',
+      URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
+      deleteFn,
+    );
+
+    if (!isLockAvailable) {
+      this.logger.debug(
+        'Expired URL cleanup skipped because another instance holds the lock.',
+      );
+    }
   }
 }

@@ -1,7 +1,7 @@
+import type { RestrictionRule } from './url-safety.types.js';
 import {
-  compileRestrictionPolicies,
-  evaluateRestrictionPolicies,
-  type RestrictionPolicyInput,
+  compileRestrictionRules,
+  evaluateRestrictionRules,
 } from './restriction.evaluator.js';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
@@ -9,13 +9,13 @@ const DRIVE_ID = '1AbCdEfGhIjKlMnOp';
 
 const rule = (
   id: string,
-  matchType: RestrictionPolicyInput['matchType'],
-  matchValue: string,
-  overrides: Partial<RestrictionPolicyInput> = {},
-): RestrictionPolicyInput => ({
+  type: RestrictionRule['type'],
+  value: string,
+  overrides: Partial<RestrictionRule> = {},
+): RestrictionRule => ({
   id,
-  matchType,
-  matchValue,
+  type,
+  value,
   category: 'PHISHING',
   action: 'BLOCK',
   source: 'MANUAL',
@@ -26,17 +26,13 @@ const rule = (
   ...overrides,
 });
 
-const evaluateWith = (
-  url: string,
-  rules: RestrictionPolicyInput[],
-  now = NOW,
-) =>
-  evaluateRestrictionPolicies(url, compileRestrictionPolicies(rules, now), now);
+const evaluateWith = (url: string, rules: RestrictionRule[], now = NOW) =>
+  evaluateRestrictionRules(url, compileRestrictionRules(rules, now), now);
 
-const winnerId = (url: string, rules: RestrictionPolicyInput[], now = NOW) =>
+const winnerId = (url: string, rules: RestrictionRule[], now = NOW) =>
   evaluateWith(url, rules, now).policy?.id ?? null;
 
-describe('compileRestrictionPolicies', () => {
+describe('compileRestrictionRules', () => {
   it('reports unparsable values, bad priorities and unknown types instead of throwing', () => {
     const bad = [
       rule('domain-ip', 'DOMAIN', '1.2.3.4'),
@@ -47,21 +43,23 @@ describe('compileRestrictionPolicies', () => {
       rule('priority-0', 'DOMAIN', 'a.com', { priority: 0 }),
       rule('priority-1001', 'DOMAIN', 'b.com', { priority: 1001 }),
       rule('priority-float', 'DOMAIN', 'c.com', { priority: 1.5 }),
-      rule('unknown', 'UNKNOWN' as RestrictionPolicyInput['matchType'], 'x'),
+      rule('unknown', 'UNKNOWN' as RestrictionRule['type'], 'x'),
     ];
-    const compiled = compileRestrictionPolicies(
+    const compiled = compileRestrictionRules(
       [...bad, rule('ok', 'DOMAIN', 'ok.com')],
       NOW,
     );
 
-    expect(compiled.invalid).toEqual(bad);
+    const ids = (rules: RestrictionRule[]) => rules.map((r) => r.id).sort();
+
+    expect(ids(compiled.invalid)).toEqual(ids(bad));
     expect(
-      evaluateRestrictionPolicies('https://ok.com/', compiled, NOW).policy?.id,
+      evaluateRestrictionRules('https://ok.com/', compiled, NOW).policy?.id,
     ).toBe('ok');
   });
 
   it('leaves out rules that have already expired, without reporting them', () => {
-    const compiled = compileRestrictionPolicies(
+    const compiled = compileRestrictionRules(
       [
         rule('old', 'DOMAIN', 'old.com', {
           expiresAt: new Date('2026-12-01T00:00:00Z'),
@@ -72,29 +70,12 @@ describe('compileRestrictionPolicies', () => {
 
     expect(compiled.invalid).toEqual([]);
     expect(
-      evaluateRestrictionPolicies('https://old.com/', compiled, NOW).action,
+      evaluateRestrictionRules('https://old.com/', compiled, NOW).action,
     ).toBe('ALLOW');
-  });
-
-  it('groups URL and prefix policies by host', () => {
-    const compiled = compileRestrictionPolicies(
-      [
-        rule('u', 'URL', 'https://www.example.com/page'),
-        rule('p1', 'URL_PREFIX', 'https://example.com/a'),
-        rule('p2', 'URL_PREFIX', 'http://other.com/b'),
-      ],
-      NOW,
-    );
-
-    expect([...compiled.urls.keys()]).toEqual(['example.com']);
-    expect([...compiled.urlPrefixes.keys()]).toEqual([
-      'example.com',
-      'other.com',
-    ]);
   });
 });
 
-describe('evaluateRestrictionPolicies', () => {
+describe('evaluateRestrictionRules', () => {
   describe('unsafe URLs are blocked before any policy', () => {
     it.each([
       ['invalid URL', 'not-a-url', 'INVALID_URL'],
@@ -111,12 +92,12 @@ describe('evaluateRestrictionPolicies', () => {
         'https://user:pass@good.com/',
         'EMBEDDED_CREDENTIALS',
       ],
-    ])('%s', (_case, url, unsafeReason) => {
+    ])('%s', (_case, url, reason) => {
       expect(evaluateWith(url, [])).toEqual({
         action: 'BLOCK',
+        reason,
         policy: null,
         matches: [],
-        unsafeReason,
       });
     });
   });
@@ -168,6 +149,7 @@ describe('evaluateRestrictionPolicies', () => {
     ])('allows %s', (url) => {
       expect(evaluateWith(url, rules)).toEqual({
         action: 'ALLOW',
+        reason: null,
         policy: null,
         matches: [],
       });
@@ -205,6 +187,7 @@ describe('evaluateRestrictionPolicies', () => {
         'warn',
         'flag',
       ]);
+      expect(result.reason).toBe('POLICY_VIOLATION');
     });
 
     it('WARN wins over FLAG, whatever their priorities', () => {
@@ -281,6 +264,7 @@ describe('evaluateRestrictionPolicies', () => {
         evaluateWith('https://good.com/', [rule('x', 'DOMAIN', 'evil.com')]),
       ).toEqual({
         action: 'ALLOW',
+        reason: null,
         policy: null,
         matches: [],
       });
@@ -298,26 +282,26 @@ describe('evaluateRestrictionPolicies', () => {
     });
 
     it('stops matching at the expiry time without recompiling', () => {
-      const compiled = compileRestrictionPolicies(rules, NOW);
+      const compiled = compileRestrictionRules(rules, NOW);
 
       expect(
-        evaluateRestrictionPolicies('https://evil.com/', compiled, NOW).action,
+        evaluateRestrictionRules('https://evil.com/', compiled, NOW).action,
       ).toBe('BLOCK');
       expect(
-        evaluateRestrictionPolicies('https://evil.com/', compiled, expiresAt)
+        evaluateRestrictionRules('https://evil.com/', compiled, expiresAt)
           .action,
       ).toBe('ALLOW');
     });
 
     it('falls back to the next live policy when the winner expires', () => {
-      const compiled = compileRestrictionPolicies(
+      const compiled = compileRestrictionRules(
         [...rules, rule('permanent', 'DOMAIN', 'evil.com', { action: 'FLAG' })],
         NOW,
       );
       const later = new Date('2026-12-15T00:00:00Z');
 
       expect(
-        evaluateRestrictionPolicies('https://evil.com/', compiled, later),
+        evaluateRestrictionRules('https://evil.com/', compiled, later),
       ).toMatchObject({
         action: 'FLAG',
         policy: { id: 'permanent' },
@@ -325,7 +309,7 @@ describe('evaluateRestrictionPolicies', () => {
     });
   });
 
-  it('reports the policy fields needed to act and to log', () => {
+  it('reports the whole winning rule, for acting and logging', () => {
     const result = evaluateWith('https://evil.com/', [
       rule('p1', 'DOMAIN', 'evil.com', {
         category: 'MALWARE',
@@ -337,19 +321,30 @@ describe('evaluateRestrictionPolicies', () => {
 
     expect(result.policy).toEqual({
       id: 'p1',
-      matchType: 'DOMAIN',
+      type: 'DOMAIN',
+      value: 'evil.com',
       category: 'MALWARE',
       action: 'WARN',
       source: 'MANUAL',
       priority: 3,
+      includeSubdomains: true,
       expiresAt: null,
       groupId: 'campaign-7',
     });
   });
 
+  it('sends each rule only to the matcher for its type', () => {
+    // A DOMAIN rule whose value looks like a URL prefix must not act as a prefix rule.
+    const rules = [rule('domain', 'DOMAIN', 'https://example.com/blocked')];
+
+    expect(winnerId('https://example.com/other', rules)).toBe('domain');
+    expect(winnerId('https://elsewhere.com/blocked', rules)).toBeNull();
+  });
+
   it('allows every valid URL when there are no policies', () => {
     expect(evaluateWith('https://example.com/', [])).toEqual({
       action: 'ALLOW',
+      reason: null,
       policy: null,
       matches: [],
     });

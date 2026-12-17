@@ -9,6 +9,7 @@ import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import basicAuth from 'express-basic-auth';
 import { serializeBigInt } from './common/functions.js';
+import { ClsMiddleware } from 'nestjs-cls';
 
 const swaggerUrl = process.env['SWAGGER_URL'];
 
@@ -48,6 +49,11 @@ export function configureApp(app: NestExpressApplication): void {
     }),
   );
   app.getHttpAdapter().getInstance().set('json replacer', serializeBigInt);
+  app.use(
+    new ClsMiddleware({
+      generateId: true,
+    }).use,
+  );
 
   app.use(
     [swaggerUrl, `${swaggerUrl}-json`, `${swaggerUrl}-yaml`],

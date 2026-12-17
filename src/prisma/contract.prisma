@@ -1,5 +1,5 @@
 // use prisma-8
-enum RestrictionMatchType {
+enum RestrictionType {
   DOMAIN
   URL
   URL_PREFIX
@@ -59,8 +59,8 @@ model RestrictionGroups {
 
 model RestrictionPolicies {
   id                String                @id @onCreate(uuid())
-  matchType         RestrictionMatchType
-  matchValue        Text
+  type              RestrictionType
+  value             Text
 
   category          RestrictionCategory
   action            RestrictionAction     @default(BLOCK)
@@ -81,7 +81,9 @@ model RestrictionPolicies {
   updatedAt         DateTime              @default(now()) @onUpdate(now())
   dateDeleted       DateTime?
 
-  @@index([matchType, isActive])
+  @@check(expression: sql`priority >= 1 AND priority <=1000`, name: 'restriction_policy_priority_range')
+
+  @@index([type, isActive])
   @@index([category, isActive])
   @@index([groupId, isActive])
   @@index([expiresAt])

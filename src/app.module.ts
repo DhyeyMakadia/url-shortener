@@ -14,10 +14,18 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { HttpResponseInterceptor } from './common/interceptors/http-response.interceptor.js';
 import { UrlSafetyModule } from './url-safety/url-safety.module.js';
+import { ClsModule } from 'nestjs-cls';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnvironment }),
+    ClsModule.forRoot({
+      global: true,
+      middleware: {
+        mount: false,
+        generateId: true,
+      },
+    }),
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 10 }] }),
     ScheduleModule.forRoot(),
 

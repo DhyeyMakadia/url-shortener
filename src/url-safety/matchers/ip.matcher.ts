@@ -103,7 +103,7 @@ export const ipPolicyMatcher: PolicyMatcher = (rules) => {
   const invalid: RestrictionRule[] = [];
 
   for (const rule of rules) {
-    const policy = toIpPolicy(rule.matchValue);
+    const policy = toIpPolicy(rule.value);
     if (policy) entries.push(toIpPolicyEntry(policy, rule));
     else invalid.push(rule);
   }

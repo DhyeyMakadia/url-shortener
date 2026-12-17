@@ -81,7 +81,7 @@ export function groupUrlRulesByHost(rules: readonly RestrictionRule[]): {
   const invalid: RestrictionRule[] = [];
 
   for (const rule of rules) {
-    const policy = toUrlPrefixPolicy(rule.matchValue);
+    const policy = toUrlPrefixPolicy(rule.value);
     if (policy)
       byHost.set(policy.host, [
         ...(byHost.get(policy.host) ?? []),

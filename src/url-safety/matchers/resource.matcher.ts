@@ -108,7 +108,7 @@ export const resourcePolicyMatcher: PolicyMatcher = (rules) => {
   const invalid: RestrictionRule[] = [];
 
   for (const rule of rules) {
-    const key = toPolicyKey(rule.matchValue);
+    const key = toPolicyKey(rule.value);
     if (key) byKey.set(key, [...(byKey.get(key) ?? []), rule]);
     else invalid.push(rule);
   }

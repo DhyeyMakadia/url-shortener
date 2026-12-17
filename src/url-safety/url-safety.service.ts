@@ -4,7 +4,7 @@ import {
   compileRestrictionRules,
   evaluateRestrictionRules,
 } from './restriction.evaluator.js';
-import { UrlSafetyRepository } from './url-safety.repository.js';
+import { UrlSafetyPolicyRepository } from './url-safety-policy.repository.js';
 import { ConfigService } from '@nestjs/config';
 import { getDefaultRestrictionRules } from './default-restriction-rules.constants.js';
 
@@ -15,7 +15,7 @@ export class UrlSafetyService implements OnModuleInit {
   private compiled = compileRestrictionRules([]);
 
   constructor(
-    private readonly repository: UrlSafetyRepository,
+    private readonly policyRepository: UrlSafetyPolicyRepository,
     config: ConfigService,
   ) {
     this.defaults = getDefaultRestrictionRules(config.getOrThrow('BASE_URL'));
@@ -26,10 +26,10 @@ export class UrlSafetyService implements OnModuleInit {
   }
 
   async reload() {
-    const live = await this.repository.activeRules();
+    const live = await this.policyRepository.activeRules();
     const compiled = compileRestrictionRules([...this.defaults, ...live]);
     compiled.invalid.forEach((r) =>
-      this.logger.warn(`Invalid rule ${r.id}: ${r.matchValue}`),
+      this.logger.warn(`Invalid rule ${r.id}: ${r.value}`),
     );
     this.compiled = compiled;
   }

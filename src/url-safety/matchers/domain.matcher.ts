@@ -79,12 +79,10 @@ export function findDomainMatches<T>(
 
 /** DOMAIN rules: the URL's host is the domain, or a subdomain when includeSubdomains is on. */
 export const domainPolicyMatcher: PolicyMatcher = (rules) => {
-  const valid = rules.filter(
-    (rule) => normalizeDomain(rule.matchValue) !== null,
-  );
+  const valid = rules.filter((rule) => normalizeDomain(rule.value) !== null);
   const policies = toDomainPolicySet(
     valid.map((rule) => ({
-      domain: rule.matchValue,
+      domain: rule.value,
       includeSubdomains: rule.includeSubdomains,
       value: rule,
     })),

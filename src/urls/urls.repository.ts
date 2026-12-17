@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { UrlUpdateData, UrlFilters } from './urls.types.js';
+import type {
+  UrlUpdateData,
+  UrlFilters,
+  UrlCreateInput,
+} from './urls.types.js';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { addDays } from '../common/functions.js';
 import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
@@ -137,13 +141,7 @@ export class UrlsRepository {
     return stats;
   }
 
-  create(data: {
-    code: string;
-    originalUrl: string;
-    expiresAt: Date;
-    counter: bigint;
-    keyVersion: number;
-  }) {
+  create(data: UrlCreateInput) {
     return this.prisma.db.orm.public.Urls.create(data);
   }
 

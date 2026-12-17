@@ -14,10 +14,16 @@ import {
   RESPONSE_MESSAGE,
   SKIP_RESPONSE_WRAP,
 } from '../decorators/http-response.decorators.js';
+import { ClsService } from 'nestjs-cls';
+import { CLS_KEYS } from '../constants.js';
+import { RestrictionWarning } from '../../url-safety/url-safety.types.js';
 
 @Injectable()
 export class HttpResponseInterceptor implements NestInterceptor {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly cls: ClsService,
+  ) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     if (context.getType() !== 'http') return next.handle();
@@ -39,16 +45,18 @@ export class HttpResponseInterceptor implements NestInterceptor {
       (request.method === 'POST' ? HttpStatus.CREATED : HttpStatus.OK);
 
     return next.handle().pipe(
-      map((data: unknown) =>
-        data instanceof StreamableFile
+      map((data: unknown) => {
+        const warnings = this.cls.get<RestrictionWarning[]>(CLS_KEYS.WARNINGS);
+        return data instanceof StreamableFile
           ? data
           : {
               statusCode,
               message,
               data: data ?? null,
+              ...(warnings?.length ? { warnings } : {}),
               timestamp: new Date().toISOString(),
-            },
-      ),
+            };
+      }),
     );
   }
 }

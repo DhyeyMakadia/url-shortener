@@ -1,0 +1,367 @@
+[
+  {
+    "id": "renameColumn.RestrictionPolicies.matchValue",
+    "label": "Rename column \"RestrictionPolicies\".\"matchValue\" to \"value\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "value",
+        "table": "RestrictionPolicies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"matchValue\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "matchValue"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"matchValue\" on \"RestrictionPolicies\""
+        }
+      },
+      {
+        "description": "ensure column \"value\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "value"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"value\" on \"RestrictionPolicies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename column \"matchValue\" to \"value\"",
+        "sql": "ALTER TABLE \"public\".\"RestrictionPolicies\" RENAME COLUMN \"matchValue\" TO \"value\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"value\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "value"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"value\" on \"RestrictionPolicies\""
+        }
+      },
+      {
+        "description": "verify column \"matchValue\" no longer exists",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "matchValue"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"matchValue\" on \"RestrictionPolicies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "renameColumn.RestrictionPolicies.matchType",
+    "label": "Rename column \"RestrictionPolicies\".\"matchType\" to \"type\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "type",
+        "table": "RestrictionPolicies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"matchType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "matchType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"matchType\" on \"RestrictionPolicies\""
+        }
+      },
+      {
+        "description": "ensure column \"type\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "type"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"type\" on \"RestrictionPolicies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename column \"matchType\" to \"type\"",
+        "sql": "ALTER TABLE \"public\".\"RestrictionPolicies\" RENAME COLUMN \"matchType\" TO \"type\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"type\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "type"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"type\" on \"RestrictionPolicies\""
+        }
+      },
+      {
+        "description": "verify column \"matchType\" no longer exists",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "RestrictionPolicies",
+          "matchType"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"matchType\" on \"RestrictionPolicies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "index.public.RestrictionPolicies.RestrictionPolicies_matchType_isActive_idx_caa166b7.rename",
+    "label": "Rename index \"RestrictionPolicies_matchType_isActive_idx_caa166b7\" to \"RestrictionPolicies_type_isActive_idx_e554eeb4\" on \"RestrictionPolicies\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "RestrictionPolicies_type_isActive_idx_e554eeb4",
+        "table": "RestrictionPolicies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"RestrictionPolicies_matchType_isActive_idx_caa166b7\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestrictionPolicies_matchType_isActive_idx_caa166b7\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"RestrictionPolicies_matchType_isActive_idx_caa166b7\""
+        }
+      },
+      {
+        "description": "ensure index \"RestrictionPolicies_type_isActive_idx_e554eeb4\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestrictionPolicies_type_isActive_idx_e554eeb4\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RestrictionPolicies_type_isActive_idx_e554eeb4\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "rename index \"RestrictionPolicies_matchType_isActive_idx_caa166b7\" to \"RestrictionPolicies_type_isActive_idx_e554eeb4\"",
+        "sql": "ALTER INDEX \"public\".\"RestrictionPolicies_matchType_isActive_idx_caa166b7\" RENAME TO \"RestrictionPolicies_type_isActive_idx_e554eeb4\"",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"RestrictionPolicies_type_isActive_idx_e554eeb4\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestrictionPolicies_type_isActive_idx_e554eeb4\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "index \"RestrictionPolicies_type_isActive_idx_e554eeb4\""
+        }
+      },
+      {
+        "description": "verify index \"RestrictionPolicies_matchType_isActive_idx_caa166b7\" no longer exists",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"RestrictionPolicies_matchType_isActive_idx_caa166b7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"RestrictionPolicies_matchType_isActive_idx_caa166b7\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.RestrictionPolicies.RestrictionPolicies_matchType_check_9785474b",
+    "label": "Drop check constraint \"RestrictionPolicies_matchType_check_9785474b\" on \"RestrictionPolicies\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "RestrictionPolicies_matchType_check_9785474b",
+        "table": "RestrictionPolicies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RestrictionPolicies_matchType_check_9785474b\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RestrictionPolicies_matchType_check_9785474b",
+          "public",
+          "\"public\".\"RestrictionPolicies\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"RestrictionPolicies_matchType_check_9785474b\" on \"RestrictionPolicies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"RestrictionPolicies_matchType_check_9785474b\"",
+        "sql": "ALTER TABLE \"public\".\"RestrictionPolicies\" DROP CONSTRAINT \"RestrictionPolicies_matchType_check_9785474b\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"RestrictionPolicies_matchType_check_9785474b\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RestrictionPolicies_matchType_check_9785474b",
+          "public",
+          "\"public\".\"RestrictionPolicies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RestrictionPolicies_matchType_check_9785474b\" on \"RestrictionPolicies\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.RestrictionPolicies.RestrictionPolicies_type_check_80abdeec",
+    "label": "Add check constraint \"RestrictionPolicies_type_check_80abdeec\" on \"RestrictionPolicies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "RestrictionPolicies_type_check_80abdeec",
+        "table": "RestrictionPolicies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"RestrictionPolicies_type_check_80abdeec\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "RestrictionPolicies_type_check_80abdeec",
+          "public",
+          "\"public\".\"RestrictionPolicies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"RestrictionPolicies_type_check_80abdeec\" on \"RestrictionPolicies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"RestrictionPolicies_type_check_80abdeec\"",
+        "sql": "ALTER TABLE \"public\".\"RestrictionPolicies\" ADD CONSTRAINT \"RestrictionPolicies_type_check_80abdeec\" CHECK (\"type\" IN ('DOMAIN', 'URL', 'URL_PREFIX', 'RESOURCE', 'IP'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"RestrictionPolicies_type_check_80abdeec\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "RestrictionPolicies_type_check_80abdeec",
+          "public",
+          "\"public\".\"RestrictionPolicies\"",
+          "c"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.RestrictionPolicies.restriction_policy_priority_range_9b28bbd5",
+    "label": "Add check constraint \"restriction_policy_priority_range_9b28bbd5\" on \"RestrictionPolicies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "restriction_policy_priority_range_9b28bbd5",
+        "table": "RestrictionPolicies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"restriction_policy_priority_range_9b28bbd5\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "restriction_policy_priority_range_9b28bbd5",
+          "public",
+          "\"public\".\"RestrictionPolicies\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"restriction_policy_priority_range_9b28bbd5\" on \"RestrictionPolicies\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"restriction_policy_priority_range_9b28bbd5\"",
+        "sql": "ALTER TABLE \"public\".\"RestrictionPolicies\" ADD CONSTRAINT \"restriction_policy_priority_range_9b28bbd5\" CHECK (priority >= 1 AND priority <=1000)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify check constraint \"restriction_policy_priority_range_9b28bbd5\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4)) AS \"result\"",
+        "params": [
+          "restriction_policy_priority_range_9b28bbd5",
+          "public",
+          "\"public\".\"RestrictionPolicies\"",
+          "c"
+        ]
+      }
+    ]
+  }
+]

@@ -67,7 +67,24 @@
               }
             ]
           },
-          "RestrictionMatchType": {
+          "RestrictionSource": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "MANUAL",
+                "value": "MANUAL"
+              },
+              {
+                "name": "THREAT_INTELLIGENCE",
+                "value": "THREAT_INTELLIGENCE"
+              },
+              {
+                "name": "SYSTEM",
+                "value": "SYSTEM"
+              }
+            ]
+          },
+          "RestrictionType": {
             "codecId": "pg/text@1",
             "members": [
               {
@@ -89,23 +106,6 @@
               {
                 "name": "IP",
                 "value": "IP"
-              }
-            ]
-          },
-          "RestrictionSource": {
-            "codecId": "pg/text@1",
-            "members": [
-              {
-                "name": "MANUAL",
-                "value": "MANUAL"
-              },
-              {
-                "name": "THREAT_INTELLIGENCE",
-                "value": "THREAT_INTELLIGENCE"
-              },
-              {
-                "name": "SYSTEM",
-                "value": "SYSTEM"
               }
             ]
           }
@@ -303,26 +303,6 @@
                   "kind": "scalar"
                 }
               },
-              "matchType": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "RestrictionMatchType",
-                  "namespaceId": "public",
-                  "plane": "domain"
-                }
-              },
-              "matchValue": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "priority": {
                 "nullable": false,
                 "type": {
@@ -360,6 +340,19 @@
                   "kind": "scalar"
                 }
               },
+              "type": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "RestrictionType",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
               "updatedAt": {
                 "nullable": false,
                 "type": {
@@ -368,6 +361,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "value": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               }
             },
@@ -418,12 +418,6 @@
                 "isActive": {
                   "column": "isActive"
                 },
-                "matchType": {
-                  "column": "matchType"
-                },
-                "matchValue": {
-                  "column": "matchValue"
-                },
                 "priority": {
                   "column": "priority"
                 },
@@ -436,8 +430,14 @@
                 "tags": {
                   "column": "tags"
                 },
+                "type": {
+                  "column": "type"
+                },
                 "updatedAt": {
                   "column": "updatedAt"
+                },
+                "value": {
+                  "column": "value"
                 }
               },
               "namespaceId": "public",
@@ -669,11 +669,6 @@
                   "prefix": "RestrictionPolicies_category_check"
                 },
                 {
-                  "expression": "\"matchType\" IN ('DOMAIN', 'URL', 'URL_PREFIX', 'RESOURCE', 'IP')",
-                  "name": "RestrictionPolicies_matchType_check_9785474b",
-                  "prefix": "RestrictionPolicies_matchType_check"
-                },
-                {
                   "expression": "\"source\" IN ('MANUAL', 'THREAT_INTELLIGENCE', 'SYSTEM')",
                   "name": "RestrictionPolicies_source_check_67baac8a",
                   "prefix": "RestrictionPolicies_source_check"
@@ -682,6 +677,16 @@
                   "expression": "array_position(\"tags\", NULL) IS NULL",
                   "name": "RestrictionPolicies_tags_elem_not_null_aecbe9e2",
                   "prefix": "RestrictionPolicies_tags_elem_not_null"
+                },
+                {
+                  "expression": "\"type\" IN ('DOMAIN', 'URL', 'URL_PREFIX', 'RESOURCE', 'IP')",
+                  "name": "RestrictionPolicies_type_check_80abdeec",
+                  "prefix": "RestrictionPolicies_type_check"
+                },
+                {
+                  "expression": "priority >= 1 AND priority <=1000",
+                  "name": "restriction_policy_priority_range_9b28bbd5",
+                  "prefix": "restriction_policy_priority_range"
                 }
               ],
               "columns": {
@@ -767,22 +772,6 @@
                   },
                   "nullable": false
                 },
-                "matchType": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "RestrictionMatchType",
-                    "namespaceId": "public",
-                    "plane": "storage"
-                  }
-                },
-                "matchValue": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
-                },
                 "priority": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -824,6 +813,17 @@
                   },
                   "nullable": false
                 },
+                "type": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "RestrictionType",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
                 "updatedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -835,6 +835,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "value": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 }
               },
               "foreignKeys": [
@@ -895,11 +900,11 @@
                 },
                 {
                   "columns": [
-                    "matchType",
+                    "type",
                     "isActive"
                   ],
-                  "name": "RestrictionPolicies_matchType_isActive_idx_caa166b7",
-                  "prefix": "RestrictionPolicies_matchType_isActive_idx",
+                  "name": "RestrictionPolicies_type_isActive_idx_e554eeb4",
+                  "prefix": "RestrictionPolicies_type_isActive_idx",
                   "unique": false
                 }
               ],
@@ -1040,7 +1045,15 @@
                 "OTHER"
               ]
             },
-            "RestrictionMatchType": {
+            "RestrictionSource": {
+              "kind": "valueSet",
+              "values": [
+                "MANUAL",
+                "THREAT_INTELLIGENCE",
+                "SYSTEM"
+              ]
+            },
+            "RestrictionType": {
               "kind": "valueSet",
               "values": [
                 "DOMAIN",
@@ -1049,14 +1062,6 @@
                 "RESOURCE",
                 "IP"
               ]
-            },
-            "RestrictionSource": {
-              "kind": "valueSet",
-              "values": [
-                "MANUAL",
-                "THREAT_INTELLIGENCE",
-                "SYSTEM"
-              ]
             }
           }
         },
@@ -1064,7 +1069,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "aff0e919aecfee99b69583bc2092f49c8f2243b0cd3450463170fce291bcf0ec"
+    "storageHash": "3027e3af41517ed115998820f1827ae2a421d694bd02c66419e9f4a495230c20"
   },
   "execution": {
     "executionHash": "fc3f90770232ac0c3a2f9799f6271f76f9d710632e3aa02a8959396db91bda3e",

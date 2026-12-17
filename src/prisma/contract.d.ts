@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'aff0e919aecfee99b69583bc2092f49c8f2243b0cd3450463170fce291bcf0ec'>;
+  StorageHashBase<'3027e3af41517ed115998820f1827ae2a421d694bd02c66419e9f4a495230c20'>;
 export type ExecutionHash =
   ExecutionHashBase<'fc3f90770232ac0c3a2f9799f6271f76f9d710632e3aa02a8959396db91bda3e'>;
 export type ProfileHash =
@@ -284,13 +284,13 @@ type FieldTypeOverrides = {
           readonly input:
             'MALWARE' | 'PHISHING' | 'SPAM' | 'PROHIBITED_CONTENT' | 'ADMINISTRATIVE' | 'OTHER';
         };
-        readonly matchType: {
-          readonly output: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
-          readonly input: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
-        };
         readonly source: {
           readonly output: 'MANUAL' | 'THREAT_INTELLIGENCE' | 'SYSTEM';
           readonly input: 'MANUAL' | 'THREAT_INTELLIGENCE' | 'SYSTEM';
+        };
+        readonly type: {
+          readonly output: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
+          readonly input: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
         };
       };
     };
@@ -325,13 +325,13 @@ type ColumnTypeOverrides = {
         readonly input:
           'MALWARE' | 'PHISHING' | 'SPAM' | 'PROHIBITED_CONTENT' | 'ADMINISTRATIVE' | 'OTHER';
       };
-      readonly matchType: {
-        readonly output: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
-        readonly input: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
-      };
       readonly source: {
         readonly output: 'MANUAL' | 'THREAT_INTELLIGENCE' | 'SYSTEM';
         readonly input: 'MANUAL' | 'THREAT_INTELLIGENCE' | 'SYSTEM';
+      };
+      readonly type: {
+        readonly output: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
+        readonly input: 'DOMAIN' | 'URL' | 'URL_PREFIX' | 'RESOURCE' | 'IP';
       };
     };
   };
@@ -373,13 +373,13 @@ export namespace Models {
     id: FieldOutputTypes['public']['RestrictionPolicies']['id'];
     includeSubdomains: FieldOutputTypes['public']['RestrictionPolicies']['includeSubdomains'];
     isActive: FieldOutputTypes['public']['RestrictionPolicies']['isActive'];
-    matchType: FieldOutputTypes['public']['RestrictionPolicies']['matchType'];
-    matchValue: FieldOutputTypes['public']['RestrictionPolicies']['matchValue'];
     priority: FieldOutputTypes['public']['RestrictionPolicies']['priority'];
     reason: FieldOutputTypes['public']['RestrictionPolicies']['reason'];
     source: FieldOutputTypes['public']['RestrictionPolicies']['source'];
     tags: FieldOutputTypes['public']['RestrictionPolicies']['tags'];
+    type: FieldOutputTypes['public']['RestrictionPolicies']['type'];
     updatedAt: FieldOutputTypes['public']['RestrictionPolicies']['updatedAt'];
+    value: FieldOutputTypes['public']['RestrictionPolicies']['value'];
     group: public_RestrictionGroups | null;
     readonly [RelationKeys]?: 'group';
   };
@@ -562,18 +562,6 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly matchType: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
-                readonly matchValue: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly many: false;
-                };
                 readonly priority: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -610,12 +598,24 @@ type ContractBase = Omit<
                   };
                   readonly many: { readonly elementNullable: false };
                 };
+                readonly type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly updatedAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly value: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
               };
@@ -647,9 +647,9 @@ type ContractBase = Omit<
                   readonly unique: false;
                 },
                 {
-                  readonly name: 'RestrictionPolicies_matchType_isActive_idx_caa166b7';
-                  readonly prefix: 'RestrictionPolicies_matchType_isActive_idx';
-                  readonly columns: readonly ['matchType', 'isActive'];
+                  readonly name: 'RestrictionPolicies_type_isActive_idx_e554eeb4';
+                  readonly prefix: 'RestrictionPolicies_type_isActive_idx';
+                  readonly columns: readonly ['type', 'isActive'];
                   readonly unique: false;
                 },
               ];
@@ -772,13 +772,13 @@ type ContractBase = Omit<
                 'OTHER',
               ];
             };
-            readonly RestrictionMatchType: {
-              readonly kind: 'valueSet';
-              readonly values: readonly ['DOMAIN', 'URL', 'URL_PREFIX', 'RESOURCE', 'IP'];
-            };
             readonly RestrictionSource: {
               readonly kind: 'valueSet';
               readonly values: readonly ['MANUAL', 'THREAT_INTELLIGENCE', 'SYSTEM'];
+            };
+            readonly RestrictionType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['DOMAIN', 'URL', 'URL_PREFIX', 'RESOURCE', 'IP'];
             };
           };
         };
@@ -925,14 +925,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
-              readonly matchType: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly matchValue: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly priority: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -950,6 +942,10 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
                 readonly many: { readonly elementNullable: false };
               };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly updatedAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -957,6 +953,10 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
+              };
+              readonly value: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
             };
             readonly relations: {
@@ -986,13 +986,13 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly includeSubdomains: { readonly column: 'includeSubdomains' };
                 readonly isActive: { readonly column: 'isActive' };
-                readonly matchType: { readonly column: 'matchType' };
-                readonly matchValue: { readonly column: 'matchValue' };
                 readonly priority: { readonly column: 'priority' };
                 readonly reason: { readonly column: 'reason' };
                 readonly source: { readonly column: 'source' };
                 readonly tags: { readonly column: 'tags' };
+                readonly type: { readonly column: 'type' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly value: { readonly column: 'value' };
               };
             };
           };
@@ -1098,7 +1098,15 @@ type ContractBase = Omit<
               { readonly name: 'OTHER'; readonly value: 'OTHER' },
             ];
           };
-          readonly RestrictionMatchType: {
+          readonly RestrictionSource: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'MANUAL'; readonly value: 'MANUAL' },
+              { readonly name: 'THREAT_INTELLIGENCE'; readonly value: 'THREAT_INTELLIGENCE' },
+              { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
+            ];
+          };
+          readonly RestrictionType: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
               { readonly name: 'DOMAIN'; readonly value: 'DOMAIN' },
@@ -1106,14 +1114,6 @@ type ContractBase = Omit<
               { readonly name: 'URL_PREFIX'; readonly value: 'URL_PREFIX' },
               { readonly name: 'RESOURCE'; readonly value: 'RESOURCE' },
               { readonly name: 'IP'; readonly value: 'IP' },
-            ];
-          };
-          readonly RestrictionSource: {
-            readonly codecId: 'pg/text@1';
-            readonly members: readonly [
-              { readonly name: 'MANUAL'; readonly value: 'MANUAL' },
-              { readonly name: 'THREAT_INTELLIGENCE'; readonly value: 'THREAT_INTELLIGENCE' },
-              { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
             ];
           };
         };
@@ -1131,17 +1131,17 @@ type ContractBase = Omit<
             { readonly name: 'ADMINISTRATIVE'; readonly value: 'ADMINISTRATIVE' },
             { readonly name: 'OTHER'; readonly value: 'OTHER' },
           ];
-          readonly RestrictionMatchType: readonly [
+          readonly RestrictionSource: readonly [
+            { readonly name: 'MANUAL'; readonly value: 'MANUAL' },
+            { readonly name: 'THREAT_INTELLIGENCE'; readonly value: 'THREAT_INTELLIGENCE' },
+            { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
+          ];
+          readonly RestrictionType: readonly [
             { readonly name: 'DOMAIN'; readonly value: 'DOMAIN' },
             { readonly name: 'URL'; readonly value: 'URL' },
             { readonly name: 'URL_PREFIX'; readonly value: 'URL_PREFIX' },
             { readonly name: 'RESOURCE'; readonly value: 'RESOURCE' },
             { readonly name: 'IP'; readonly value: 'IP' },
-          ];
-          readonly RestrictionSource: readonly [
-            { readonly name: 'MANUAL'; readonly value: 'MANUAL' },
-            { readonly name: 'THREAT_INTELLIGENCE'; readonly value: 'THREAT_INTELLIGENCE' },
-            { readonly name: 'SYSTEM'; readonly value: 'SYSTEM' },
           ];
         };
       };

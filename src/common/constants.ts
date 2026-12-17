@@ -17,3 +17,7 @@ export const MAX_SHORT_CODE_VALUE =
 
 export const SECRET_KEY_BYTE_LENGTH = 32;
 export const SECRET_KEY_HEX_LENGTH = SECRET_KEY_BYTE_LENGTH * 2;
+
+export const CLS_KEYS = {
+  WARNINGS: 'warnings',
+};

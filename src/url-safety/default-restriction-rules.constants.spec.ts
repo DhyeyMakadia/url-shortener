@@ -12,15 +12,12 @@ const compiled = compileRestrictionRules(defaults);
 const evaluate = (url: string) => evaluateRestrictionRules(url, compiled);
 
 /** Expect a block decided by a system rule of the given match type. */
-const expectSystemBlock = (
-  url: string,
-  matchType: RestrictionRule['matchType'],
-) => {
+const expectSystemBlock = (url: string, type: RestrictionRule['type']) => {
   const result = evaluate(url);
 
   expect(result.action).toBe('BLOCK');
   expect(result.policy).toMatchObject({
-    matchType,
+    type,
     source: 'SYSTEM',
     category: 'ADMINISTRATIVE',
     priority: 1,
@@ -120,8 +117,8 @@ describe('getDefaultRestrictionRules', () => {
       );
 
       expect(rules.at(-1)).toMatchObject({
-        matchType: 'IP',
-        matchValue: '198.51.99.10',
+        type: 'IP',
+        value: '198.51.99.10',
       });
       expect(result.policy?.id).toBe('system:ip:198.51.99.10');
     });
@@ -141,8 +138,8 @@ describe('getDefaultRestrictionRules', () => {
       overrides: Partial<RestrictionRule>,
     ): RestrictionRule => ({
       id: 'admin-1',
-      matchType: 'DOMAIN',
-      matchValue: 'evil.com',
+      type: 'DOMAIN',
+      value: 'evil.com',
       category: 'PHISHING',
       action: 'BLOCK',
       source: 'MANUAL',
@@ -170,7 +167,7 @@ describe('getDefaultRestrictionRules', () => {
     it('reports the system rule ahead of an admin BLOCK on the same URL', () => {
       const all = compileRestrictionRules([
         ...defaults,
-        adminRule({ matchValue: 'localhost', priority: 50 }),
+        adminRule({ value: 'localhost', priority: 50 }),
       ]);
       const result = evaluateRestrictionRules('http://localhost:3000/', all);
 
@@ -184,7 +181,7 @@ describe('getDefaultRestrictionRules', () => {
     it('cannot be weakened by an admin WARN or FLAG rule, even at priority 1', () => {
       const all = compileRestrictionRules([
         ...defaults,
-        adminRule({ matchValue: 'localhost', action: 'FLAG', priority: 1 }),
+        adminRule({ value: 'localhost', action: 'FLAG', priority: 1 }),
       ]);
       const result = evaluateRestrictionRules('http://localhost:3000/', all);
 

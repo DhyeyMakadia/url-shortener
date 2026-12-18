@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseUUIDPipe,
   Patch,
   Query,
   UseGuards,
@@ -58,30 +59,31 @@ export class AdminUrlsController {
     description: 'Unique ID of the URL record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  findById(@Param('id') id: string) {
+  findById(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminUrlsService.findById(id);
   }
 
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
-  @ResponseMessage('URL updated.')
+  @ResponseMessage('URL updated successfully.')
   @ApiParam({
     name: 'id',
     description: 'Unique ID of the URL record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  update(@Param('id') id: string, @Body() body: UpdateUrlDto) {
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateUrlDto) {
     return this.adminUrlsService.update(id, body);
   }
 
   @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('URL deleted successfully.')
   @ApiParam({
     name: 'id',
     description: 'Unique ID of the URL record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  @HttpCode(HttpStatus.OK)
-  delete(@Param('id') id: string) {
+  delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminUrlsService.delete(id);
   }
 
@@ -94,13 +96,13 @@ export class AdminUrlsController {
 
   @Patch(':id/restore')
   @HttpCode(HttpStatus.OK)
-  @ResponseMessage('URL restored.')
+  @ResponseMessage('URL restored successfully.')
   @ApiParam({
     name: 'id',
     description: 'Unique ID of the URL record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  restore(@Param('id') id: string) {
+  restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminUrlsService.restore(id);
   }
 }

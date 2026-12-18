@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -8,6 +9,7 @@ import { UrlSafetyService } from '../../url-safety/url-safety.service.js';
 import { CreateRestrictionPolicyDto } from './dtos/create-restriction-policy.dto.js';
 import {
   PolicyCreateInput,
+  PolicyFilters,
   PolicyUpdateInput,
   RestrictionType,
 } from '../../url-safety/url-safety.types.js';
@@ -17,6 +19,7 @@ import { isValidRuleValue } from '../../url-safety/restriction.evaluator.js';
 import { RESTRICTION_TYPE } from '../../url-safety/url-safety.constants.js';
 import { UrlSafetyGroupRepository } from '../../url-safety/url-safety-group.repository.js';
 import { GetRestrictionPoliciesQueryDto } from './dtos/get-restriction-policies-query.dto.js';
+import { buildDateRange } from '../../common/utils/date-range.util.js';
 
 @Injectable()
 export class RestrictionsService {
@@ -27,7 +30,30 @@ export class RestrictionsService {
   ) {}
 
   async findAll(query: GetRestrictionPoliciesQueryDto) {
-    return this.policyRepository.findAll(query);
+    const createdRange = buildDateRange(
+      query.createdFrom,
+      query.createdTo,
+      'Created date',
+    );
+    const expiryRange = buildDateRange(
+      query.expiresFrom,
+      query.expiresTo,
+      'Expiry date',
+    );
+
+    const data: PolicyFilters = {
+      ...query,
+      createdFrom: createdRange.from,
+      createdTo: createdRange.to,
+      expiresFrom: expiryRange.from,
+      expiresTo: expiryRange.to,
+    };
+
+    return this.policyRepository.findAll(data);
+  }
+
+  async findById(id: string) {
+    return this.policyRepository.findById(id);
   }
 
   async createPolicy(dto: CreateRestrictionPolicyDto) {
@@ -88,6 +114,56 @@ export class RestrictionsService {
     await this.urlSafetyService.reload();
 
     return updated;
+  }
+
+  async deletePolicy(id: string) {
+    const existing = await this.policyRepository.findById(id);
+
+    if (!existing || existing.dateDeleted) {
+      throw new NotFoundException('Restriction policy not found.');
+    }
+
+    const deleted = await this.policyRepository.delete(id, new Date());
+
+    if (!deleted) {
+      throw new NotFoundException('Restriction policy not found.');
+    }
+
+    await this.urlSafetyService.reload();
+
+    return deleted;
+  }
+
+  async restorePolicy(id: string) {
+    const existing = await this.policyRepository.findById(id);
+
+    if (!existing || existing.dateDeleted === null) {
+      throw new NotFoundException('Deleted restriction policy not found.');
+    }
+
+    if (existing.groupId !== null) {
+      const group = await this.groupRepository.findById(existing.groupId);
+
+      if (!group || group.dateDeleted) {
+        throw new ConflictException(
+          'Restore the restriction group before restoring this policy.',
+        );
+      }
+    }
+
+    const restored = await this.policyRepository.restore(id);
+
+    if (!restored) {
+      throw new NotFoundException('Deleted restriction policy not found.');
+    }
+
+    await this.urlSafetyService.reload();
+
+    return restored;
+  }
+
+  async getPolicyStats() {
+    return this.policyRepository.getStats();
   }
 
   private async buildUpdateData(

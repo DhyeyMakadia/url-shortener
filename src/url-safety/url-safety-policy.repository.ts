@@ -6,8 +6,9 @@ import {
   PolicyFilters,
   PolicyUpdateInput,
 } from './url-safety.types.js';
-import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
-import { addDays } from '../common/functions.js';
+import { buildPagination } from '../common/utils/pagination.util.js';
+import { getExpiryFilterBoundaries } from '../common/utils/expiry-filter.util.js';
+import { param } from '@prisma/orm-postgres/relational-core';
 
 @Injectable()
 export class UrlSafetyPolicyRepository {
@@ -16,36 +17,30 @@ export class UrlSafetyPolicyRepository {
   async findAll(filters: PolicyFilters) {
     const { page, limit, sortBy, order } = filters;
 
-    const policies = this.filteredQuery(filters);
+    const query = this.filteredQuery(filters);
 
     const [data, total] = await Promise.all([
-      policies
+      query
+        .include('group')
         .limit(limit)
         .offset((page - 1) * limit)
         .orderBy([(q) => q[sortBy][order](), ({ id }) => id.asc()])
         .all(),
-      policies
+      query
         .aggregate(({ count }) => ({ total: count() }))
         .then(({ total }) => total),
     ]);
 
-    const totalPages = Math.ceil(total / limit);
-
     return {
       data,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages,
-        hasNextPage: page < totalPages,
-        hasPreviousPage: page > 1 && total > 0,
-      },
+      pagination: buildPagination(page, limit, total),
     };
   }
 
   findById(id: string) {
-    return this.prisma.db.orm.public.RestrictionPolicies.where({ id }).first();
+    return this.prisma.db.orm.public.RestrictionPolicies.where({ id })
+      .include('group')
+      .first();
   }
 
   create(data: PolicyCreateInput) {
@@ -66,6 +61,95 @@ export class UrlSafetyPolicyRepository {
     }).update({
       dateDeleted: deletedAt,
     });
+  }
+
+  restore(id: string) {
+    return this.prisma.db.orm.public.RestrictionPolicies.where({ id })
+      .where(({ dateDeleted }) => dateDeleted.isNotNull())
+      .update({ dateDeleted: null });
+  }
+
+  async getStats() {
+    const { now, expiryWithGrace } = getExpiryFilterBoundaries();
+
+    const policies = this.prisma.db.sql.public.RestrictionPolicies;
+
+    const nowParam = param(now, {
+      codecId: policies.columns.expiresAt.codecId,
+    });
+
+    const expiryWithGraceParam = param(expiryWithGrace, {
+      codecId: policies.columns.expiresAt.codecId,
+    });
+
+    const plan = policies
+      .select((f, fns) => ({
+        // All records.
+        total: fns.count(),
+
+        // P1: all deleted records.
+        deleted: fns.raw`
+          COUNT(*) FILTER (
+            WHERE ${f.dateDeleted} IS NOT NULL
+          )
+        `.returns('pg/int8number@1'),
+
+        // P2: expired and not deleted.
+        expired: fns.raw`
+          COUNT(*) FILTER (
+            WHERE ${f.dateDeleted} IS NULL
+            AND ${f.expiresAt} <= ${nowParam}
+          )
+        `.returns('pg/int8number@1'),
+
+        // Active, not deleted, and not expired.
+        active: fns.raw`
+          COUNT(*) FILTER (
+            WHERE ${f.dateDeleted} IS NULL
+            AND ${f.isActive} = TRUE
+            AND (
+              ${f.expiresAt} > ${nowParam}
+              OR ${f.expiresAt} IS NULL
+            )
+          )
+        `.returns('pg/int8number@1'),
+
+        // Inactive, not deleted, and not expired.
+        inactive: fns.raw`
+          COUNT(*) FILTER (
+            WHERE ${f.dateDeleted} IS NULL
+            AND ${f.isActive} = FALSE
+            AND (
+              ${f.expiresAt} > ${nowParam}
+              OR ${f.expiresAt} IS NULL
+            )
+          )
+        `.returns('pg/int8number@1'),
+
+        // Subset of active.
+        expiringSoon: fns.raw`
+          COUNT(*) FILTER (
+            WHERE ${f.dateDeleted} IS NULL
+            AND ${f.isActive} = TRUE
+            AND ${f.expiresAt} > ${nowParam}
+            AND ${f.expiresAt} <= ${expiryWithGraceParam}
+          )
+        `.returns('pg/int8number@1'),
+
+        // Subset of active.
+        neverExpiring: fns.raw`
+          COUNT(*) FILTER (
+            WHERE ${f.dateDeleted} IS NULL
+            AND ${f.isActive} = TRUE
+            AND ${f.expiresAt} IS NULL
+          )
+        `.returns('pg/int8number@1'),
+      }))
+      .build();
+
+    const [stats] = await this.prisma.db.query(plan);
+
+    return stats;
   }
 
   activeRules() {
@@ -94,6 +178,11 @@ export class UrlSafetyPolicyRepository {
       action,
       source,
       expiryStatus,
+      createdFrom,
+      createdTo,
+      expiresFrom,
+      expiresTo,
+      groupId,
     } = filters;
     let query = this.prisma.db.orm.public.RestrictionPolicies;
 
@@ -111,21 +200,10 @@ export class UrlSafetyPolicyRepository {
       query = query.where({ isActive: false });
     }
 
-    if (type) {
-      query = query.where({ type });
-    }
-
-    if (category) {
-      query = query.where({ category });
-    }
-
-    if (action) {
-      query = query.where({ action });
-    }
-
-    if (source) {
-      query = query.where({ source });
-    }
+    if (type) query = query.where({ type });
+    if (category) query = query.where({ category });
+    if (action) query = query.where({ action });
+    if (source) query = query.where({ source });
 
     // SEARCH (value, reason, type, category, action, source)
     if (search) {
@@ -143,7 +221,7 @@ export class UrlSafetyPolicyRepository {
     }
 
     // EXPIRY STATUS (exipresAt)
-    const now = new Date();
+    const { now, expiryWithGrace } = getExpiryFilterBoundaries();
     switch (expiryStatus) {
       case 'valid':
         query = query.where((q) =>
@@ -154,10 +232,8 @@ export class UrlSafetyPolicyRepository {
         query = query.where((q) => q.expiresAt.lte(now));
         break;
       case 'expiringSoon': {
-        const expiryLimit = addDays(now, URL_EXPIRING_SOON_DAYS);
-
         query = query.where((q) =>
-          and(q.expiresAt.gt(now), q.expiresAt.lte(expiryLimit)),
+          and(q.expiresAt.gt(now), q.expiresAt.lte(expiryWithGrace)),
         );
         break;
       }
@@ -165,6 +241,17 @@ export class UrlSafetyPolicyRepository {
         query = query.where((q) => q.expiresAt.isNull());
         break;
     }
+
+    // CREATED DATE RANGE
+    if (createdFrom) query = query.where((q) => q.createdAt.gte(createdFrom));
+    if (createdTo) query = query.where((q) => q.createdAt.lte(createdTo));
+
+    // EXPIRY DATE RANGE
+    if (expiresFrom) query = query.where((q) => q.expiresAt.gte(expiresFrom));
+    if (expiresTo) query = query.where((q) => q.expiresAt.lte(expiresTo));
+
+    // GROUP ID
+    if (groupId !== undefined) query = query.where({ groupId });
 
     return query;
   }

@@ -6,37 +6,34 @@ import type {
   UrlCreateInput,
 } from './urls.types.js';
 import { and, or } from '@prisma/orm-postgres/orm-client';
-import { addDays } from '../common/functions.js';
-import { URL_EXPIRING_SOON_DAYS } from '../common/constants.js';
 import { param } from '@prisma/orm-postgres/relational-core';
+import { buildPagination } from '../common/utils/pagination.util.js';
+import { getExpiryFilterBoundaries } from '../common/utils/expiry-filter.util.js';
 
 @Injectable()
 export class UrlsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
-  async countAll(filters: UrlFilters) {
-    const query = this.getFilteredUrlsQuery(filters);
-    return query
-      .aggregate(({ count }) => ({ total: count() }))
-      .then(({ total }) => total);
-  }
+  async findAll(filters: UrlFilters) {
+    const { page, limit, sortBy, order } = filters;
 
-  findAll(
-    page: number,
-    limit: number,
-    sortBy: 'createdAt' | 'updatedAt' | 'expiresAt' | 'code',
-    order: 'asc' | 'desc',
-    filters: UrlFilters,
-  ) {
-    const query = this.getFilteredUrlsQuery(filters);
-    return query
-      .limit(limit)
-      .offset((page - 1) * limit)
-      .orderBy([
-        (q) => (order === 'asc' ? q[sortBy].asc() : q[sortBy].desc()),
-        ({ id }) => id.desc(),
-      ])
-      .all();
+    const query = this.filteredQuery(filters);
+
+    const [data, total] = await Promise.all([
+      query
+        .limit(limit)
+        .offset((page - 1) * limit)
+        .orderBy([(q) => q[sortBy][order](), ({ id }) => id.asc()])
+        .all(),
+      query
+        .aggregate(({ count }) => ({ total: count() }))
+        .then(({ total }) => total),
+    ]);
+
+    return {
+      data,
+      pagination: buildPagination(page, limit, total),
+    };
   }
 
   findById(id: string) {
@@ -58,8 +55,7 @@ export class UrlsRepository {
   }
 
   async getStats() {
-    const now = new Date();
-    const expiryWithGrace = addDays(now, URL_EXPIRING_SOON_DAYS);
+    const { now, expiryWithGrace } = getExpiryFilterBoundaries();
 
     const urls = this.prisma.db.sql.public.Urls;
 
@@ -192,7 +188,7 @@ export class UrlsRepository {
       .update({ dateDeleted: null });
   }
 
-  private getFilteredUrlsQuery(filters: UrlFilters) {
+  private filteredQuery(filters: UrlFilters) {
     const {
       status,
       deleted,
@@ -228,7 +224,7 @@ export class UrlsRepository {
     }
 
     // EXPIRY STATUS (exipresAt)
-    const now = new Date();
+    const { now, expiryWithGrace } = getExpiryFilterBoundaries();
     switch (expiryStatus) {
       case 'valid':
         query = query.where((q) =>
@@ -239,7 +235,6 @@ export class UrlsRepository {
         query = query.where((q) => q.expiresAt.lte(now));
         break;
       case 'expiringSoon': {
-        const expiryWithGrace = addDays(now, URL_EXPIRING_SOON_DAYS);
         query = query.where((q) =>
           and(q.expiresAt.gt(now), q.expiresAt.lte(expiryWithGrace)),
         );
@@ -251,20 +246,12 @@ export class UrlsRepository {
     }
 
     // CREATED DATE RANGE
-    if (createdFrom) {
-      query = query.where(({ createdAt }) => createdAt.gte(createdFrom));
-    }
-    if (createdTo) {
-      query = query.where(({ createdAt }) => createdAt.lte(createdTo));
-    }
+    if (createdFrom) query = query.where((q) => q.createdAt.gte(createdFrom));
+    if (createdTo) query = query.where((q) => q.createdAt.lte(createdTo));
 
     // EXPIRY DATE RANGE
-    if (expiresFrom) {
-      query = query.where(({ expiresAt }) => expiresAt.gte(expiresFrom));
-    }
-    if (expiresTo) {
-      query = query.where(({ expiresAt }) => expiresAt.lte(expiresTo));
-    }
+    if (expiresFrom) query = query.where((q) => q.expiresAt.gte(expiresFrom));
+    if (expiresTo) query = query.where((q) => q.expiresAt.lte(expiresTo));
 
     return query;
   }

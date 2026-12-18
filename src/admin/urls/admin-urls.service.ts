@@ -14,6 +14,7 @@ import type {
 } from '../../urls/urls.types.js';
 import { formatUrlResponse } from '../../common/functions.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
+import { buildDateRange } from '../../common/utils/date-range.util.js';
 
 @Injectable()
 export class AdminUrlsService {
@@ -26,71 +27,30 @@ export class AdminUrlsService {
   }
 
   async findAll(query: GetUrlsQueryDto) {
-    const {
-      page,
-      limit,
-      sortBy,
-      order,
-      createdFrom,
-      createdTo,
-      expiresFrom,
-      expiresTo,
-      ...filtersData
-    } = query;
-
-    const createdFromDate = createdFrom
-      ? new Date(`${createdFrom}T00:00:00.000Z`)
-      : undefined;
-
-    const createdToDate = createdTo
-      ? new Date(`${createdTo}T23:59:59.999Z`)
-      : undefined;
-
-    if (createdFromDate && createdToDate && createdFromDate > createdToDate) {
-      throw new BadRequestException(
-        '`createdFrom` cannot be later than `createdTo`.',
-      );
-    }
-
-    const expiresFromDate = expiresFrom
-      ? new Date(`${expiresFrom}T00:00:00.000Z`)
-      : undefined;
-
-    const expiresToDate = expiresTo
-      ? new Date(`${expiresTo}T23:59:59.999Z`)
-      : undefined;
-
-    if (expiresFromDate && expiresToDate && expiresFromDate > expiresToDate) {
-      throw new BadRequestException(
-        '`expiresFrom` cannot be later than `expiresTo`.',
-      );
-    }
+    const createdRange = buildDateRange(
+      query.createdFrom,
+      query.createdTo,
+      'Created date',
+    );
+    const expiryRange = buildDateRange(
+      query.expiresFrom,
+      query.expiresTo,
+      'Expiry date',
+    );
 
     const filters: UrlFilters = {
-      ...filtersData,
-      createdFrom: createdFromDate,
-      createdTo: createdToDate,
-      expiresFrom: expiresFromDate,
-      expiresTo: expiresToDate,
+      ...query,
+      createdFrom: createdRange.from,
+      createdTo: createdRange.to,
+      expiresFrom: expiryRange.from,
+      expiresTo: expiryRange.to,
     };
 
-    const [urls, total] = await Promise.all([
-      this.urlsRepository.findAll(page, limit, sortBy, order, filters),
-      this.urlsRepository.countAll(filters),
-    ]);
-
-    const totalPages = Math.ceil(total / limit);
+    const result = await this.urlsRepository.findAll(filters);
 
     return {
-      data: urls.map((d) => formatUrlResponse(d, this.baseUrl)),
-      pagination: {
-        total,
-        page,
-        limit,
-        totalPages,
-        hasNextPage: page < totalPages,
-        hasPreviousPage: page > 1 && total > 0,
-      },
+      data: result.data.map((url) => formatUrlResponse(url, this.baseUrl)),
+      pagination: result.pagination,
     };
   }
 
@@ -134,16 +94,23 @@ export class AdminUrlsService {
   }
 
   async delete(id: string) {
-    const deletedUrl = await this.urlsRepository.deleteById(id, new Date());
+    const existingUrl = await this.urlsRepository.findById(id);
 
-    if (!deletedUrl) {
+    if (!existingUrl || existingUrl.dateDeleted !== null) {
+      throw new NotFoundException('Record not found.');
+    }
+
+    const deleted = await this.urlsRepository.deleteById(id, new Date());
+
+    if (!deleted) {
       throw new NotFoundException('Record not found.');
     }
 
     return {
-      id: deletedUrl.id,
-      code: deletedUrl.code,
-      dateDeleted: deletedUrl.dateDeleted,
+      id: deleted.id,
+      code: deleted.code,
+      originalUrl: deleted.originalUrl,
+      dateDeleted: deleted.dateDeleted,
     };
   }
 

@@ -1,3 +1,5 @@
+import type { BaseListFilters } from '../common/types/list-filters.types.js';
+
 export type UrlUpdateData = {
   originalUrl?: string;
   isActive?: boolean;
@@ -19,16 +21,9 @@ export type UrlResponse = {
   shortUrl: string;
 };
 
-export type UrlFilters = {
-  status?: 'active' | 'inactive';
-  deleted?: boolean;
-  search?: string;
-  expiryStatus?: 'valid' | 'expiringSoon' | 'expired' | 'never';
-  createdTo?: Date;
-  createdFrom?: Date;
-  expiresFrom?: Date;
-  expiresTo?: Date;
-};
+export type UrlSortBy = 'createdAt' | 'updatedAt' | 'expiresAt' | 'code';
+
+export type UrlFilters = BaseListFilters<UrlSortBy>;
 
 export type UrlCreateInput = {
   code: string;

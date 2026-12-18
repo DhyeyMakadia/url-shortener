@@ -1,17 +1,15 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Transform } from 'class-transformer';
 import {
-  IsBoolean,
   IsEnum,
   IsIn,
-  IsInt,
   IsOptional,
   IsString,
-  Max,
+  IsUUID,
   MaxLength,
-  Min,
 } from 'class-validator';
 import { trim } from '../../../common/functions.js';
+import { BaseListQueryDto } from '../../../common/dtos/base-list-query.dto.js';
 import {
   RESTRICTION_ACTION,
   RESTRICTION_CATEGORY,
@@ -19,11 +17,13 @@ import {
   RESTRICTION_TYPE,
 } from '../../../url-safety/url-safety.constants.js';
 import type {
+  PolicySortBy,
   RestrictionAction,
   RestrictionCategory,
   RestrictionSource,
   RestrictionType,
 } from '../../../url-safety/url-safety.types.js';
+import { IsOptionalNotNull } from '../../../common/validators/is-optional-not-null.validator.js';
 
 const SORT_FIELDS = [
   'createdAt',
@@ -32,73 +32,16 @@ const SORT_FIELDS = [
   'priority',
 ] as const;
 
-const EXPIRY_STATUSES = ['valid', 'expired', 'expiringSoon', 'never'] as const;
-
-export class GetRestrictionPoliciesQueryDto {
-  @ApiPropertyOptional({ example: 1, default: 1, minimum: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page = 1;
-
-  @ApiPropertyOptional({
-    example: 20,
-    default: 20,
-    minimum: 1,
-    maximum: 100,
-  })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  limit = 20;
-
+export class GetRestrictionPoliciesQueryDto extends BaseListQueryDto {
   @ApiPropertyOptional({
     example: 'createdAt',
     default: 'createdAt',
-    enum: ['createdAt', 'updatedAt', 'expiresAt', 'priority'],
+    enum: SORT_FIELDS,
   })
   @IsOptional()
   @Transform(trim)
   @IsIn(SORT_FIELDS)
-  sortBy: (typeof SORT_FIELDS)[number] = 'createdAt';
-
-  @ApiPropertyOptional({
-    example: 'desc',
-    default: 'desc',
-    enum: ['asc', 'desc'],
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsIn(['asc', 'desc'])
-  order: 'asc' | 'desc' = 'desc';
-
-  @ApiPropertyOptional({
-    example: 'active',
-    enum: ['active', 'inactive'],
-    description: 'Filter Policies by their active status.',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsIn(['active', 'inactive'])
-  status?: 'active' | 'inactive';
-
-  @ApiPropertyOptional({
-    example: false,
-    default: false,
-    description: 'Include soft-deleted Policy records.',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @Transform(({ value }: { value: 'true' | 'false' }) => {
-    if (value === 'true') return true;
-    if (value === 'false') return false;
-    return value;
-  })
-  @IsBoolean()
-  deleted?: boolean;
+  sortBy: PolicySortBy = 'createdAt';
 
   @IsOptional()
   @IsEnum(RESTRICTION_TYPE)
@@ -117,8 +60,8 @@ export class GetRestrictionPoliciesQueryDto {
   source?: RestrictionSource;
 
   @ApiPropertyOptional({
-    example: 'github',
-    description: 'Search by value, reason etc.',
+    example: 'github.com',
+    description: 'Search by value, reason, type, category, action, or source.',
   })
   @IsOptional()
   @Transform(trim)
@@ -126,7 +69,10 @@ export class GetRestrictionPoliciesQueryDto {
   @MaxLength(200)
   search?: string;
 
-  @IsOptional()
-  @IsIn(EXPIRY_STATUSES)
-  expiryStatus?: (typeof EXPIRY_STATUSES)[number];
+  @Transform(({ value }: { value: unknown }) =>
+    value === 'null' ? null : value,
+  )
+  @IsOptionalNotNull()
+  @IsUUID()
+  groupId?: string | null;
 }

@@ -265,6 +265,13 @@
                   }
                 }
               },
+              "deletedByGroup": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "expiresAt": {
                 "nullable": true,
                 "type": {
@@ -402,6 +409,9 @@
                 },
                 "dateDeleted": {
                   "column": "dateDeleted"
+                },
+                "deletedByGroup": {
+                  "column": "deletedByGroup"
                 },
                 "expiresAt": {
                   "column": "expiresAt"
@@ -742,6 +752,15 @@
                     "precision": 3
                   }
                 },
+                "deletedByGroup": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "expiresAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -1075,7 +1094,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e1a7a50283c89dbb3d7ade9895f20fdb0add1501540a45683fb721c11114d4e8"
+    "storageHash": "37fd38f0550aaecd946f409d1ef8d47de760656630467476bc35f97b6083d2ab"
   },
   "execution": {
     "executionHash": "fc3f90770232ac0c3a2f9799f6271f76f9d710632e3aa02a8959396db91bda3e",

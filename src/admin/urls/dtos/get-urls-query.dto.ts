@@ -2,12 +2,12 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { trim } from '../../../common/functions.js';
-import { BaseListQueryDto } from '../../../common/dtos/base-list-query.dto.js';
 import type { UrlSortBy } from '../../../urls/urls.types.js';
+import { ExpiryListQueryDto } from '../../../common/dtos/expiry-list-query.dto.js';
 
 const SORT_FIELDS = ['createdAt', 'updatedAt', 'expiresAt', 'code'] as const;
 
-export class GetUrlsQueryDto extends BaseListQueryDto {
+export class GetUrlsQueryDto extends ExpiryListQueryDto {
   @ApiPropertyOptional({
     example: 'createdAt',
     default: 'createdAt',

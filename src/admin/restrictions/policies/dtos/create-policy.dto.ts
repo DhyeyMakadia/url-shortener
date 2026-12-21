@@ -28,7 +28,7 @@ import { trim } from '../../../../common/functions.js';
 import { IsRestrictionValue } from '../../../../url-safety/validators/is-restriction-value.validator.js';
 import { IsOptionalNotNull } from '../../../../common/validators/is-optional-not-null.validator.js';
 
-export class CreateRestrictionPolicyDto {
+export class CreatePolicyDto {
   @IsEnum(RESTRICTION_TYPE)
   type!: RestrictionType;
 

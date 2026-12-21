@@ -1,4 +1,7 @@
-import type { BaseListFilters } from '../common/types/list-filters.types.js';
+import type {
+  BaseListFilters,
+  ExpiryListFilters,
+} from '../common/types/list-filters.types.js';
 
 export type UrlUpdateData = {
   originalUrl?: string;
@@ -23,7 +26,7 @@ export type UrlResponse = {
 
 export type UrlSortBy = 'createdAt' | 'updatedAt' | 'expiresAt' | 'code';
 
-export type UrlFilters = BaseListFilters<UrlSortBy>;
+export type UrlFilters = BaseListFilters<UrlSortBy> & ExpiryListFilters;
 
 export type UrlCreateInput = {
   code: string;

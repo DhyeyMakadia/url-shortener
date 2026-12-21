@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e1a7a50283c89dbb3d7ade9895f20fdb0add1501540a45683fb721c11114d4e8'>;
+  StorageHashBase<'37fd38f0550aaecd946f409d1ef8d47de760656630467476bc35f97b6083d2ab'>;
 export type ExecutionHash =
   ExecutionHashBase<'fc3f90770232ac0c3a2f9799f6271f76f9d710632e3aa02a8959396db91bda3e'>;
 export type ProfileHash =
@@ -368,6 +368,7 @@ export namespace Models {
     category: FieldOutputTypes['public']['RestrictionPolicies']['category'];
     createdAt: FieldOutputTypes['public']['RestrictionPolicies']['createdAt'];
     dateDeleted: FieldOutputTypes['public']['RestrictionPolicies']['dateDeleted'];
+    deletedByGroup: FieldOutputTypes['public']['RestrictionPolicies']['deletedByGroup'];
     expiresAt: FieldOutputTypes['public']['RestrictionPolicies']['expiresAt'];
     groupId: FieldOutputTypes['public']['RestrictionPolicies']['groupId'];
     id: FieldOutputTypes['public']['RestrictionPolicies']['id'];
@@ -521,6 +522,16 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: true;
                   readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly deletedByGroup: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
                 readonly expiresAt: {
@@ -901,6 +912,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly deletedByGroup: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly expiresAt: {
                 readonly nullable: true;
                 readonly type: {
@@ -981,6 +996,7 @@ type ContractBase = Omit<
                 readonly category: { readonly column: 'category' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly dateDeleted: { readonly column: 'dateDeleted' };
+                readonly deletedByGroup: { readonly column: 'deletedByGroup' };
                 readonly expiresAt: { readonly column: 'expiresAt' };
                 readonly groupId: { readonly column: 'groupId' };
                 readonly id: { readonly column: 'id' };

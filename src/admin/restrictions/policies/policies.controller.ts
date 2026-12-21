@@ -21,9 +21,10 @@ import {
 } from '@nestjs/swagger';
 import { ResponseMessage } from '../../../common/decorators/http-response.decorators.js';
 import { AdminApiKeyGuard } from '../../../common/guards/admin-api-key.guard.js';
-import { CreateRestrictionPolicyDto } from './dtos/create-restriction-policy.dto.js';
-import { GetRestrictionPoliciesQueryDto } from './dtos/get-restriction-policies-query.dto.js';
-import { UpdateRestrictionPolicyDto } from './dtos/update-restriction-policy.dto.js';
+import { CreatePolicyDto } from './dtos/create-policy.dto.js';
+import { GetPoliciesQueryDto } from './dtos/get-policies-query.dto.js';
+import { UpdatePolicyDto } from './dtos/update-policy.dto.js';
+import { BulkPolicyIdsDto } from './dtos/bulk-policy-ids.dto.js';
 
 @Controller('admin/restrictions/policies')
 @ApiSecurity('admin-api-key')
@@ -49,7 +50,7 @@ export class PoliciesController {
     status: HttpStatus.OK,
     description: 'Paginated list of Policies records.',
   })
-  findAll(@Query() query: GetRestrictionPoliciesQueryDto) {
+  findAll(@Query() query: GetPoliciesQueryDto) {
     return this.policiesService.findAll(query);
   }
 
@@ -66,40 +67,20 @@ export class PoliciesController {
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() body: CreateRestrictionPolicyDto) {
+  create(@Body() body: CreatePolicyDto) {
     return this.policiesService.create(body);
   }
 
-  @Patch(':id')
+  @Patch('restore')
   @HttpCode(HttpStatus.OK)
-  @ResponseMessage('URL updated successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the Policy record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-  })
-  update(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: UpdateRestrictionPolicyDto,
-  ) {
-    return this.policiesService.update(id, body);
-  }
-
-  @Delete(':id')
-  @HttpCode(HttpStatus.OK)
-  @ResponseMessage('URL deleted successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the Policy record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-  })
-  delete(@Param('id', ParseUUIDPipe) id: string) {
-    return this.policiesService.delete(id);
+  @ResponseMessage('Restriction policies restored successfully.')
+  restoreMany(@Body() body: BulkPolicyIdsDto) {
+    return this.policiesService.restoreMany(body);
   }
 
   @Patch(':id/restore')
   @HttpCode(HttpStatus.OK)
-  @ResponseMessage('URL restored successfully.')
+  @ResponseMessage('Restriction policy restored successfully.')
   @ApiParam({
     name: 'id',
     description: 'Unique ID of the Policy record.',
@@ -107,5 +88,39 @@ export class PoliciesController {
   })
   restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.policiesService.restore(id);
+  }
+
+  @Patch(':id')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Restriction policy updated successfully.')
+  @ApiParam({
+    name: 'id',
+    description: 'Unique ID of the Policy record.',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdatePolicyDto,
+  ) {
+    return this.policiesService.update(id, body);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Restriction policies deleted successfully.')
+  deleteMany(@Body() body: BulkPolicyIdsDto) {
+    return this.policiesService.deleteMany(body);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Restriction policy deleted successfully.')
+  @ApiParam({
+    name: 'id',
+    description: 'Unique ID of the Policy record.',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  delete(@Param('id', ParseUUIDPipe) id: string) {
+    return this.policiesService.delete(id);
   }
 }

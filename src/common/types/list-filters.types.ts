@@ -8,14 +8,16 @@ export interface BaseListFilters<TSortBy extends string> {
   status?: 'active' | 'inactive';
   deleted?: boolean;
 
-  expiryStatus?: ExpiryStatus;
-
   createdFrom?: Date;
   createdTo?: Date;
-  expiresFrom?: Date;
-  expiresTo?: Date;
 }
 
 export type SortOrder = 'asc' | 'desc';
 
 export type ExpiryStatus = 'valid' | 'expired' | 'expiringSoon' | 'never';
+
+export interface ExpiryListFilters {
+  expiryStatus?: ExpiryStatus;
+  expiresFrom?: Date;
+  expiresTo?: Date;
+}

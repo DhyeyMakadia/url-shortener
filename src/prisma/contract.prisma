@@ -80,6 +80,7 @@ model RestrictionPolicies {
   createdAt         DateTime              @default(now())
   updatedAt         DateTime              @default(now()) @onUpdate(now())
   dateDeleted       DateTime?
+  deletedByGroup    Boolean               @default(false)
 
   @@check(expression: sql`priority >= 1 AND priority <=1000`, name: 'restriction_policy_priority_range')
 

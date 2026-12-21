@@ -9,7 +9,6 @@ import {
   MaxLength,
 } from 'class-validator';
 import { trim } from '../../../../common/functions.js';
-import { BaseListQueryDto } from '../../../../common/dtos/base-list-query.dto.js';
 import {
   RESTRICTION_ACTION,
   RESTRICTION_CATEGORY,
@@ -24,6 +23,7 @@ import type {
   RestrictionType,
 } from '../../../../url-safety/url-safety.types.js';
 import { IsOptionalNotNull } from '../../../../common/validators/is-optional-not-null.validator.js';
+import { ExpiryListQueryDto } from '../../../../common/dtos/expiry-list-query.dto.js';
 
 const SORT_FIELDS = [
   'createdAt',
@@ -32,7 +32,7 @@ const SORT_FIELDS = [
   'priority',
 ] as const;
 
-export class GetRestrictionPoliciesQueryDto extends BaseListQueryDto {
+export class GetPoliciesQueryDto extends ExpiryListQueryDto {
   @ApiPropertyOptional({
     example: 'createdAt',
     default: 'createdAt',

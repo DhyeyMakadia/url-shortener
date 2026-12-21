@@ -12,9 +12,7 @@ import {
   Min,
 } from 'class-validator';
 import { trim } from '../functions.js';
-import type { ExpiryStatus, SortOrder } from '../types/list-filters.types.js';
-
-const EXPIRY_STATUSES = ['valid', 'expired', 'expiringSoon', 'never'] as const;
+import type { SortOrder } from '../types/list-filters.types.js';
 
 export abstract class BaseListQueryDto {
   @ApiPropertyOptional({ example: 1, default: 1, minimum: 1 })
@@ -72,16 +70,6 @@ export abstract class BaseListQueryDto {
   deleted?: boolean;
 
   @ApiPropertyOptional({
-    example: 'expiringSoon',
-    enum: EXPIRY_STATUSES,
-    description: 'Filter records by expiry status.',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsIn(EXPIRY_STATUSES)
-  expiryStatus?: ExpiryStatus;
-
-  @ApiPropertyOptional({
     example: '2026-12-01',
     description: 'Filter records created on or after this date (YYYY-MM-DD).',
   })
@@ -106,30 +94,4 @@ export abstract class BaseListQueryDto {
   })
   @IsDateString({ strict: true })
   createdTo?: string;
-
-  @ApiPropertyOptional({
-    example: '2026-12-01',
-    description: 'Filter records expiring on or after this date (YYYY-MM-DD).',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'expiresFrom must be in YYYY-MM-DD format.',
-  })
-  @IsDateString({ strict: true })
-  expiresFrom?: string;
-
-  @ApiPropertyOptional({
-    example: '2026-12-31',
-    description: 'Filter records expiring on or before this date (YYYY-MM-DD).',
-  })
-  @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
-    message: 'expiresTo must be in YYYY-MM-DD format.',
-  })
-  @IsDateString({ strict: true })
-  expiresTo?: string;
 }

@@ -1,4 +1,7 @@
-import type { BaseListFilters } from '../common/types/list-filters.types.js';
+import type {
+  BaseListFilters,
+  ExpiryListFilters,
+} from '../common/types/list-filters.types.js';
 import {
   RESTRICTION_ACTION,
   RESTRICTION_REASON,
@@ -48,7 +51,8 @@ export type PolicyMatcher = (rules: readonly RestrictionRule[]) => {
 
 export type PolicySortBy = 'createdAt' | 'updatedAt' | 'expiresAt' | 'priority';
 
-export interface PolicyFilters extends BaseListFilters<PolicySortBy> {
+export interface PolicyFilters
+  extends BaseListFilters<PolicySortBy>, ExpiryListFilters {
   type?: RestrictionType;
   category?: RestrictionCategory;
   action?: RestrictionAction;
@@ -71,3 +75,15 @@ export type PolicyCreateInput = {
 };
 
 export type PolicyUpdateInput = Partial<PolicyCreateInput>;
+
+export type GroupCreateInput = {
+  name: string;
+  description?: string | null;
+  isActive?: boolean;
+};
+
+export type GroupUpdateInput = Partial<GroupCreateInput>;
+
+export type GroupSortBy = 'createdAt' | 'updatedAt' | 'name';
+
+export type GroupFilters = BaseListFilters<GroupSortBy>;

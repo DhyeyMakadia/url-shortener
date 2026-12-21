@@ -11,7 +11,7 @@ import { getExpiryFilterBoundaries } from '../common/utils/expiry-filter.util.js
 import { param } from '@prisma/orm-postgres/relational-core';
 
 @Injectable()
-export class UrlSafetyPolicyRepository {
+export class PolicyRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(filters: PolicyFilters) {
@@ -26,6 +26,7 @@ export class UrlSafetyPolicyRepository {
         .offset((page - 1) * limit)
         .orderBy([(q) => q[sortBy][order](), ({ id }) => id.asc()])
         .all(),
+
       query
         .aggregate(({ count }) => ({ total: count() }))
         .then(({ total }) => total),
@@ -47,7 +48,7 @@ export class UrlSafetyPolicyRepository {
     return this.prisma.db.orm.public.RestrictionPolicies.create(data);
   }
 
-  updateById(id: string, data: PolicyUpdateInput) {
+  update(id: string, data: PolicyUpdateInput) {
     return this.prisma.db.orm.public.RestrictionPolicies.where({
       id,
       dateDeleted: null,
@@ -58,15 +59,34 @@ export class UrlSafetyPolicyRepository {
     return this.prisma.db.orm.public.RestrictionPolicies.where({
       id,
       dateDeleted: null,
-    }).update({
-      dateDeleted: deletedAt,
-    });
+    }).update({ dateDeleted: deletedAt });
+  }
+
+  deleteMany(ids: string[], deletedAt: Date) {
+    return this.prisma.db.orm.public.RestrictionPolicies.where((q) =>
+      q.id.in(ids),
+    )
+      .where({ dateDeleted: null })
+      .updateAndCount({
+        dateDeleted: deletedAt,
+        deletedByGroup: false,
+      });
   }
 
   restore(id: string) {
     return this.prisma.db.orm.public.RestrictionPolicies.where({ id })
       .where(({ dateDeleted }) => dateDeleted.isNotNull())
+      .where({ deletedByGroup: false })
       .update({ dateDeleted: null });
+  }
+
+  restoreMany(ids: string[]) {
+    return this.prisma.db.orm.public.RestrictionPolicies.where((policy) =>
+      policy.id.in(ids),
+    )
+      .where({ deletedByGroup: false })
+      .where((policy) => policy.dateDeleted.isNotNull())
+      .updateAndCount({ dateDeleted: null });
   }
 
   async statistics() {
@@ -194,10 +214,8 @@ export class UrlSafetyPolicyRepository {
     }
 
     // Active / inactive status
-    if (status === 'active') {
-      query = query.where({ isActive: true });
-    } else if (status === 'inactive') {
-      query = query.where({ isActive: false });
+    if (status !== undefined) {
+      query = query.where({ isActive: status === 'active' });
     }
 
     if (type) query = query.where({ type });

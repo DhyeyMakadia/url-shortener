@@ -4,7 +4,7 @@ import {
   compileRestrictionRules,
   evaluateRestrictionRules,
 } from './restriction.evaluator.js';
-import { UrlSafetyPolicyRepository } from './url-safety-policy.repository.js';
+import { PolicyRepository } from './policy.repository.js';
 import { ConfigService } from '@nestjs/config';
 import { getDefaultRestrictionRules } from './default-restriction-rules.constants.js';
 
@@ -15,7 +15,7 @@ export class UrlSafetyService implements OnModuleInit {
   private compiled = compileRestrictionRules([]);
 
   constructor(
-    private readonly policyRepository: UrlSafetyPolicyRepository,
+    private readonly policyRepository: PolicyRepository,
     config: ConfigService,
   ) {
     this.defaults = getDefaultRestrictionRules(config.getOrThrow('BASE_URL'));

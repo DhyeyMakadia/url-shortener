@@ -63,6 +63,18 @@ export class AdminUrlsController {
     return this.adminUrlsService.findById(id);
   }
 
+  @Patch(':id/restore')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('URL restored successfully.')
+  @ApiParam({
+    name: 'id',
+    description: 'Unique ID of the URL record.',
+    example: '550e8400-e29b-41d4-a716-446655440000',
+  })
+  restore(@Param('id', ParseUUIDPipe) id: string) {
+    return this.adminUrlsService.restore(id);
+  }
+
   @Patch(':id')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL updated successfully.')
@@ -92,17 +104,5 @@ export class AdminUrlsController {
   @ResponseMessage('Deleted URLs permanently removed.')
   permanentlyDeleteSoftDeleted() {
     return this.adminUrlsService.purgeDeleted();
-  }
-
-  @Patch(':id/restore')
-  @HttpCode(HttpStatus.OK)
-  @ResponseMessage('URL restored successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the URL record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
-  })
-  restore(@Param('id', ParseUUIDPipe) id: string) {
-    return this.adminUrlsService.restore(id);
   }
 }

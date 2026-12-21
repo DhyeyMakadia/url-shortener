@@ -8,22 +8,22 @@ import {
   IsUUID,
   MaxLength,
 } from 'class-validator';
-import { trim } from '../../../common/functions.js';
-import { BaseListQueryDto } from '../../../common/dtos/base-list-query.dto.js';
+import { trim } from '../../../../common/functions.js';
+import { BaseListQueryDto } from '../../../../common/dtos/base-list-query.dto.js';
 import {
   RESTRICTION_ACTION,
   RESTRICTION_CATEGORY,
   RESTRICTION_SOURCE,
   RESTRICTION_TYPE,
-} from '../../../url-safety/url-safety.constants.js';
+} from '../../../../url-safety/url-safety.constants.js';
 import type {
   PolicySortBy,
   RestrictionAction,
   RestrictionCategory,
   RestrictionSource,
   RestrictionType,
-} from '../../../url-safety/url-safety.types.js';
-import { IsOptionalNotNull } from '../../../common/validators/is-optional-not-null.validator.js';
+} from '../../../../url-safety/url-safety.types.js';
+import { IsOptionalNotNull } from '../../../../common/validators/is-optional-not-null.validator.js';
 
 const SORT_FIELDS = [
   'createdAt',

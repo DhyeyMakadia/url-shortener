@@ -69,7 +69,7 @@ export class UrlSafetyPolicyRepository {
       .update({ dateDeleted: null });
   }
 
-  async getStats() {
+  async statistics() {
     const { now, expiryWithGrace } = getExpiryFilterBoundaries();
 
     const policies = this.prisma.db.sql.public.RestrictionPolicies;

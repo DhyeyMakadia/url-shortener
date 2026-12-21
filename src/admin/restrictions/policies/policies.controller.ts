@@ -12,37 +12,37 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { RestrictionsService } from './restrictions.service.js';
-import { CreateRestrictionPolicyDto } from './dtos/create-restriction-policy.dto.js';
-import { AdminApiKeyGuard } from '../../common/guards/admin-api-key.guard.js';
+import { PoliciesService } from './policies.service.js';
 import {
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
   ApiSecurity,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
 } from '@nestjs/swagger';
-import { UpdateRestrictionPolicyDto } from './dtos/update-restriction-policy.dto.js';
+import { ResponseMessage } from '../../../common/decorators/http-response.decorators.js';
+import { AdminApiKeyGuard } from '../../../common/guards/admin-api-key.guard.js';
+import { CreateRestrictionPolicyDto } from './dtos/create-restriction-policy.dto.js';
 import { GetRestrictionPoliciesQueryDto } from './dtos/get-restriction-policies-query.dto.js';
-import { ResponseMessage } from '../../common/decorators/http-response.decorators.js';
+import { UpdateRestrictionPolicyDto } from './dtos/update-restriction-policy.dto.js';
 
-@Controller('admin/restrictions')
+@Controller('admin/restrictions/policies')
 @ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
-export class RestrictionsController {
-  constructor(private readonly restrictionsService: RestrictionsService) {}
+export class PoliciesController {
+  constructor(private readonly policiesService: PoliciesService) {}
 
-  @Get('policies/stats')
+  @Get('stats')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get Policy statistics' })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Returns Policy statistics for the admin dashboard.',
   })
-  getPolicyStats() {
-    return this.restrictionsService.getPolicyStats();
+  statistics() {
+    return this.policiesService.statistics();
   }
 
-  @Get('policies')
+  @Get()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Get all Policies with pagination' })
   @ApiResponse({
@@ -50,27 +50,27 @@ export class RestrictionsController {
     description: 'Paginated list of Policies records.',
   })
   findAll(@Query() query: GetRestrictionPoliciesQueryDto) {
-    return this.restrictionsService.findAll(query);
+    return this.policiesService.findAll(query);
   }
 
-  @Get('policies/:id')
+  @Get(':id')
   @HttpCode(HttpStatus.OK)
   @ApiParam({
     name: 'id',
     description: 'Unique ID of the Policy record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  findPolicyById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.restrictionsService.findById(id);
+  findById(@Param('id', ParseUUIDPipe) id: string) {
+    return this.policiesService.findById(id);
   }
 
-  @Post('policies')
+  @Post()
   @HttpCode(HttpStatus.CREATED)
-  createPolicy(@Body() body: CreateRestrictionPolicyDto) {
-    return this.restrictionsService.createPolicy(body);
+  create(@Body() body: CreateRestrictionPolicyDto) {
+    return this.policiesService.create(body);
   }
 
-  @Patch('policies/:id')
+  @Patch(':id')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL updated successfully.')
   @ApiParam({
@@ -78,14 +78,14 @@ export class RestrictionsController {
     description: 'Unique ID of the Policy record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  updatePolicy(
+  update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateRestrictionPolicyDto,
   ) {
-    return this.restrictionsService.updatePolicy(id, body);
+    return this.policiesService.update(id, body);
   }
 
-  @Delete('policies/:id')
+  @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL deleted successfully.')
   @ApiParam({
@@ -93,11 +93,11 @@ export class RestrictionsController {
     description: 'Unique ID of the Policy record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  deletePolicy(@Param('id', ParseUUIDPipe) id: string) {
-    return this.restrictionsService.deletePolicy(id);
+  delete(@Param('id', ParseUUIDPipe) id: string) {
+    return this.policiesService.delete(id);
   }
 
-  @Patch('policies/:id/restore')
+  @Patch(':id/restore')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL restored successfully.')
   @ApiParam({
@@ -105,7 +105,7 @@ export class RestrictionsController {
     description: 'Unique ID of the Policy record.',
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
-  restorePolicy(@Param('id', ParseUUIDPipe) id: string) {
-    return this.restrictionsService.restorePolicy(id);
+  restore(@Param('id', ParseUUIDPipe) id: string) {
+    return this.policiesService.restore(id);
   }
 }

@@ -62,8 +62,8 @@ export class AdminUrlsService {
     return url;
   }
 
-  getStats() {
-    return this.urlsRepository.getStats();
+  statistics() {
+    return this.urlsRepository.statistics();
   }
 
   async update(id: string, updates: UrlUpdateInput) {

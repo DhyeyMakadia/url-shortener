@@ -17,16 +17,16 @@ import {
   RESTRICTION_ACTION,
   RESTRICTION_CATEGORY,
   RESTRICTION_TYPE,
-} from '../../../url-safety/url-safety.constants.js';
+} from '../../../../url-safety/url-safety.constants.js';
 import type {
   RestrictionAction,
   RestrictionCategory,
   RestrictionType,
-} from '../../../url-safety/url-safety.types.js';
+} from '../../../../url-safety/url-safety.types.js';
 import { Transform } from 'class-transformer';
-import { trim } from '../../../common/functions.js';
-import { IsRestrictionValue } from '../../../url-safety/validators/is-restriction-value.validator.js';
-import { IsOptionalNotNull } from '../../../common/validators/is-optional-not-null.validator.js';
+import { trim } from '../../../../common/functions.js';
+import { IsRestrictionValue } from '../../../../url-safety/validators/is-restriction-value.validator.js';
+import { IsOptionalNotNull } from '../../../../common/validators/is-optional-not-null.validator.js';
 
 export class CreateRestrictionPolicyDto {
   @IsEnum(RESTRICTION_TYPE)

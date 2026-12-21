@@ -4,25 +4,25 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { UrlSafetyPolicyRepository } from '../../url-safety/url-safety-policy.repository.js';
-import { UrlSafetyService } from '../../url-safety/url-safety.service.js';
-import { CreateRestrictionPolicyDto } from './dtos/create-restriction-policy.dto.js';
+import { UrlSafetyPolicyRepository } from '../../../url-safety/url-safety-policy.repository.js';
+import { UrlSafetyGroupRepository } from '../../../url-safety/url-safety-group.repository.js';
+import { UrlSafetyService } from '../../../url-safety/url-safety.service.js';
+import { buildDateRange } from '../../../common/utils/date-range.util.js';
+import { isValidRuleValue } from '../../../url-safety/restriction.evaluator.js';
+import { RESTRICTION_TYPE } from '../../../url-safety/url-safety.constants.js';
 import {
-  PolicyCreateInput,
   PolicyFilters,
-  PolicyUpdateInput,
+  PolicyCreateInput,
   RestrictionType,
-} from '../../url-safety/url-safety.types.js';
-import { UpdateRestrictionPolicyDto } from './dtos/update-restriction-policy.dto.js';
-import { VALUE_HINTS } from '../../url-safety/validators/is-restriction-value.validator.js';
-import { isValidRuleValue } from '../../url-safety/restriction.evaluator.js';
-import { RESTRICTION_TYPE } from '../../url-safety/url-safety.constants.js';
-import { UrlSafetyGroupRepository } from '../../url-safety/url-safety-group.repository.js';
+  PolicyUpdateInput,
+} from '../../../url-safety/url-safety.types.js';
+import { VALUE_HINTS } from '../../../url-safety/validators/is-restriction-value.validator.js';
+import { CreateRestrictionPolicyDto } from './dtos/create-restriction-policy.dto.js';
 import { GetRestrictionPoliciesQueryDto } from './dtos/get-restriction-policies-query.dto.js';
-import { buildDateRange } from '../../common/utils/date-range.util.js';
+import { UpdateRestrictionPolicyDto } from './dtos/update-restriction-policy.dto.js';
 
 @Injectable()
-export class RestrictionsService {
+export class PoliciesService {
   constructor(
     private readonly policyRepository: UrlSafetyPolicyRepository,
     private readonly groupRepository: UrlSafetyGroupRepository,
@@ -56,7 +56,7 @@ export class RestrictionsService {
     return this.policyRepository.findById(id);
   }
 
-  async createPolicy(dto: CreateRestrictionPolicyDto) {
+  async create(dto: CreateRestrictionPolicyDto) {
     const now = new Date();
     const { expiresAt, ...fields } = dto;
     const data: PolicyCreateInput = {
@@ -94,7 +94,7 @@ export class RestrictionsService {
     return response;
   }
 
-  async updatePolicy(id: string, updates: UpdateRestrictionPolicyDto) {
+  async update(id: string, updates: UpdateRestrictionPolicyDto) {
     const existing = await this.policyRepository.findById(id);
     if (!existing || existing.dateDeleted !== null) {
       throw new NotFoundException('Restriction policy not found.');
@@ -116,7 +116,7 @@ export class RestrictionsService {
     return updated;
   }
 
-  async deletePolicy(id: string) {
+  async delete(id: string) {
     const existing = await this.policyRepository.findById(id);
 
     if (!existing || existing.dateDeleted) {
@@ -134,7 +134,7 @@ export class RestrictionsService {
     return deleted;
   }
 
-  async restorePolicy(id: string) {
+  async restore(id: string) {
     const existing = await this.policyRepository.findById(id);
 
     if (!existing || existing.dateDeleted === null) {
@@ -162,8 +162,8 @@ export class RestrictionsService {
     return restored;
   }
 
-  async getPolicyStats() {
-    return this.policyRepository.getStats();
+  async statistics() {
+    return this.policyRepository.statistics();
   }
 
   private async buildUpdateData(
@@ -189,7 +189,7 @@ export class RestrictionsService {
       } else {
         const group = await this.groupRepository.findById(updates.groupId);
 
-        if (!group || group.dateDeleted !== null) {
+        if (!group || group.dateDeleted) {
           throw new NotFoundException('Restriction group not found.');
         }
 

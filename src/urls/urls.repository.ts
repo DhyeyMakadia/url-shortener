@@ -54,7 +54,7 @@ export class UrlsRepository {
     }).first();
   }
 
-  async getStats() {
+  async statistics() {
     const { now, expiryWithGrace } = getExpiryFilterBoundaries();
 
     const urls = this.prisma.db.sql.public.Urls;

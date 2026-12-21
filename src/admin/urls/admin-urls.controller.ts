@@ -36,8 +36,8 @@ export class AdminUrlsController {
     status: HttpStatus.OK,
     description: 'Returns URL statistics for the admin dashboard.',
   })
-  getStats() {
-    return this.adminUrlsService.getStats();
+  statistics() {
+    return this.adminUrlsService.statistics();
   }
 
   @Get()

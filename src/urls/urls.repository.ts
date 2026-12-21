@@ -161,9 +161,13 @@ export class UrlsRepository {
     return this.prisma.db.orm.public.Urls.where({
       id,
       dateDeleted: null,
-    }).update({
-      dateDeleted: deletedAt,
-    });
+    }).update({ dateDeleted: deletedAt });
+  }
+
+  deleteMany(ids: string[], deletedAt: Date) {
+    return this.prisma.db.orm.public.Urls.where((q) => q.id.in(ids))
+      .where({ dateDeleted: null })
+      .updateAndCount({ dateDeleted: deletedAt });
   }
 
   bulkDeleteExpired(gracePeriodCutoff: Date, deletedAt: Date) {
@@ -186,6 +190,12 @@ export class UrlsRepository {
     return this.prisma.db.orm.public.Urls.where({ id })
       .where(({ dateDeleted }) => dateDeleted.isNotNull())
       .update({ dateDeleted: null });
+  }
+
+  restoreMany(ids: string[]) {
+    return this.prisma.db.orm.public.Urls.where((q) => q.id.in(ids))
+      .where(({ dateDeleted }) => dateDeleted.isNotNull())
+      .updateAndCount({ dateDeleted: null });
   }
 
   private filteredQuery(filters: UrlFilters) {

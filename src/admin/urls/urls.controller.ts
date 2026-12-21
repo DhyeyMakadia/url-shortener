@@ -11,7 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { AdminUrlsService } from './admin-urls.service.js';
+import { UrlsService } from './urls.service.js';
 import { AdminApiKeyGuard } from '../../common/guards/admin-api-key.guard.js';
 import {
   ApiOperation,
@@ -22,12 +22,13 @@ import {
 import { UpdateUrlDto } from './dtos/update-url.dto.js';
 import { ResponseMessage } from '../../common/decorators/http-response.decorators.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
+import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 
 @Controller({ path: 'admin/urls' })
 @ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
-export class AdminUrlsController {
-  constructor(private readonly adminUrlsService: AdminUrlsService) {}
+export class UrlsController {
+  constructor(private readonly urlsService: UrlsService) {}
 
   @Get('stats')
   @HttpCode(HttpStatus.OK)
@@ -37,7 +38,7 @@ export class AdminUrlsController {
     description: 'Returns URL statistics for the admin dashboard.',
   })
   statistics() {
-    return this.adminUrlsService.statistics();
+    return this.urlsService.statistics();
   }
 
   @Get()
@@ -48,7 +49,7 @@ export class AdminUrlsController {
     description: 'Paginated list of URL records.',
   })
   findAll(@Query() query: GetUrlsQueryDto) {
-    return this.adminUrlsService.findAll(query);
+    return this.urlsService.findAll(query);
   }
 
   @Get(':id')
@@ -60,7 +61,14 @@ export class AdminUrlsController {
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   findById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.adminUrlsService.findById(id);
+    return this.urlsService.findById(id);
+  }
+
+  @Patch('restore')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('URLs restored successfully.')
+  restoreMany(@Body() body: BulkUrlIdsDto) {
+    return this.urlsService.restoreMany(body);
   }
 
   @Patch(':id/restore')
@@ -72,7 +80,7 @@ export class AdminUrlsController {
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   restore(@Param('id', ParseUUIDPipe) id: string) {
-    return this.adminUrlsService.restore(id);
+    return this.urlsService.restore(id);
   }
 
   @Patch(':id')
@@ -84,7 +92,21 @@ export class AdminUrlsController {
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateUrlDto) {
-    return this.adminUrlsService.update(id, body);
+    return this.urlsService.update(id, body);
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('URLs deleted successfully.')
+  deleteMany(@Body() body: BulkUrlIdsDto) {
+    return this.urlsService.deleteMany(body);
+  }
+
+  @Delete('delete-all')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Deleted URLs permanently removed.')
+  permanentlyDeleteSoftDeleted() {
+    return this.urlsService.purgeDeleted();
   }
 
   @Delete(':id')
@@ -96,13 +118,6 @@ export class AdminUrlsController {
     example: '550e8400-e29b-41d4-a716-446655440000',
   })
   delete(@Param('id', ParseUUIDPipe) id: string) {
-    return this.adminUrlsService.delete(id);
-  }
-
-  @Delete('delete-all')
-  @HttpCode(HttpStatus.OK)
-  @ResponseMessage('Deleted URLs permanently removed.')
-  permanentlyDeleteSoftDeleted() {
-    return this.adminUrlsService.purgeDeleted();
+    return this.urlsService.delete(id);
   }
 }

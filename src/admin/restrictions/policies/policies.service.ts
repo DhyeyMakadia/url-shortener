@@ -54,7 +54,9 @@ export class PoliciesService {
   }
 
   async findById(id: string) {
-    return this.policyRepository.findById(id);
+    const response = await this.policyRepository.findById(id);
+    if (!response) throw new NotFoundException('Record not found.');
+    return response;
   }
 
   async create(dto: CreatePolicyDto) {
@@ -97,6 +99,7 @@ export class PoliciesService {
 
   async update(id: string, updates: UpdatePolicyDto) {
     const existing = await this.policyRepository.findById(id);
+
     if (!existing || existing.dateDeleted !== null) {
       throw new NotFoundException('Restriction policy not found.');
     }
@@ -218,17 +221,11 @@ export class PoliciesService {
     }
 
     if (expiresAt !== undefined) {
-      if (expiresAt === null) {
-        data.expiresAt = null;
-      } else {
-        const date = new Date(expiresAt);
-
-        if (date <= new Date()) {
-          throw new BadRequestException('Expiry date must be a future date.');
-        }
-
-        data.expiresAt = date;
+      const date = expiresAt === null ? null : new Date(expiresAt);
+      if (date && date <= new Date()) {
+        throw new BadRequestException('Expiry date must be a future date.');
       }
+      data.expiresAt = date;
     }
 
     if (type !== 'DOMAIN') {

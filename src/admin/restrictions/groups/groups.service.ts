@@ -40,7 +40,9 @@ export class GroupsService {
   }
 
   async findById(id: string) {
-    return this.groupRepository.findById(id);
+    const response = await this.groupRepository.findById(id);
+    if (!response) throw new NotFoundException('Record not found.');
+    return response;
   }
 
   async create(dto: CreateGroupDto) {

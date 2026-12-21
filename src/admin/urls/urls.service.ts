@@ -12,12 +12,12 @@ import type {
   UrlUpdateInput,
   UrlFilters,
 } from '../../urls/urls.types.js';
-import { formatUrlResponse } from '../../common/functions.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { buildDateRange } from '../../common/utils/date-range.util.js';
+import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 
 @Injectable()
-export class AdminUrlsService {
+export class UrlsService {
   private readonly baseUrl: string;
   constructor(
     private readonly urlsRepository: UrlsRepository,
@@ -46,37 +46,30 @@ export class AdminUrlsService {
       expiresTo: expiryRange.to,
     };
 
-    const result = await this.urlsRepository.findAll(filters);
-
-    return {
-      data: result.data.map((url) => formatUrlResponse(url, this.baseUrl)),
-      pagination: result.pagination,
-    };
+    return this.urlsRepository.findAll(filters);
   }
 
   async findById(id: string) {
-    const url = await this.urlsRepository.findById(id);
-    if (!url) {
-      throw new NotFoundException('Record not found.');
-    }
-    return url;
+    const response = await this.urlsRepository.findById(id);
+    if (!response) throw new NotFoundException('Record not found.');
+    return response;
   }
 
-  statistics() {
+  async statistics() {
     return this.urlsRepository.statistics();
   }
 
   async update(id: string, updates: UrlUpdateInput) {
-    const data = this.buildUpdateData(updates);
+    const existing = await this.urlsRepository.findById(id);
 
-    const existingUrl = await this.urlsRepository.findById(id);
-
-    if (!existingUrl || existingUrl.dateDeleted !== null) {
+    if (!existing || existing.dateDeleted) {
       throw new NotFoundException('Record not found.');
     }
 
-    const updatedData = await this.urlsRepository
-      .updateById(existingUrl.id, data)
+    const data = this.buildUpdateData(updates);
+
+    const updated = await this.urlsRepository
+      .updateById(existing.id, data)
       .catch((error: unknown) => {
         if (isUniqueConstraintViolation(error, 'Urls_originalUrl_key')) {
           throw new ConflictException(
@@ -86,17 +79,17 @@ export class AdminUrlsService {
         throw error;
       });
 
-    if (!updatedData) {
+    if (!updated) {
       throw new NotFoundException('Record not found.');
     }
 
-    return formatUrlResponse(updatedData, this.baseUrl);
+    return updated;
   }
 
   async delete(id: string) {
-    const existingUrl = await this.urlsRepository.findById(id);
+    const existing = await this.urlsRepository.findById(id);
 
-    if (!existingUrl || existingUrl.dateDeleted !== null) {
+    if (!existing || existing.dateDeleted) {
       throw new NotFoundException('Record not found.');
     }
 
@@ -106,12 +99,12 @@ export class AdminUrlsService {
       throw new NotFoundException('Record not found.');
     }
 
-    return {
-      id: deleted.id,
-      code: deleted.code,
-      originalUrl: deleted.originalUrl,
-      dateDeleted: deleted.dateDeleted,
-    };
+    return deleted;
+  }
+
+  async deleteMany({ ids }: BulkUrlIdsDto) {
+    const deletedCount = await this.urlsRepository.deleteMany(ids, new Date());
+    return { deletedCount };
   }
 
   async purgeDeleted() {
@@ -120,19 +113,24 @@ export class AdminUrlsService {
   }
 
   async restore(id: string) {
-    const existingUrl = await this.urlsRepository.findById(id);
+    const existing = await this.urlsRepository.findById(id);
 
-    if (!existingUrl || existingUrl.dateDeleted === null) {
+    if (!existing || existing.dateDeleted === null) {
       throw new NotFoundException('Record not found.');
     }
 
-    const restoredUrl = await this.urlsRepository.restoreById(existingUrl.id);
+    const restored = await this.urlsRepository.restoreById(existing.id);
 
-    if (!restoredUrl) {
+    if (!restored) {
       throw new NotFoundException('Record not found.');
     }
 
-    return formatUrlResponse(restoredUrl, this.baseUrl);
+    return restored;
+  }
+
+  async restoreMany({ ids }: BulkUrlIdsDto) {
+    const restoredCount = await this.urlsRepository.restoreMany(ids);
+    return { restoredCount };
   }
 
   private buildUpdateData({

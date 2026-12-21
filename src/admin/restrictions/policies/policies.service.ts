@@ -21,6 +21,7 @@ import { CreatePolicyDto } from './dtos/create-policy.dto.js';
 import { GetPoliciesQueryDto } from './dtos/get-policies-query.dto.js';
 import { UpdatePolicyDto } from './dtos/update-policy.dto.js';
 import { BulkPolicyIdsDto } from './dtos/bulk-policy-ids.dto.js';
+import { AssignPoliciesToGroupDto } from './dtos/assign-policies-to-group.dto.js';
 
 @Injectable()
 export class PoliciesService {
@@ -187,6 +188,27 @@ export class PoliciesService {
 
   async statistics() {
     return this.policyRepository.statistics();
+  }
+
+  async assignGroup(data: AssignPoliciesToGroupDto) {
+    if (data.groupId !== null) {
+      const group = await this.groupRepository.findById(data.groupId);
+
+      if (!group || group.dateDeleted) {
+        throw new NotFoundException('Restriction group not found.');
+      }
+    }
+
+    const updated = await this.policyRepository.assignGroup(
+      data.ids,
+      data.groupId,
+    );
+
+    if (updated > 0) {
+      await this.urlSafetyService.reload();
+    }
+
+    return updated;
   }
 
   private async buildUpdateData(

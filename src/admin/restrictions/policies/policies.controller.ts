@@ -25,6 +25,7 @@ import { CreatePolicyDto } from './dtos/create-policy.dto.js';
 import { GetPoliciesQueryDto } from './dtos/get-policies-query.dto.js';
 import { UpdatePolicyDto } from './dtos/update-policy.dto.js';
 import { BulkPolicyIdsDto } from './dtos/bulk-policy-ids.dto.js';
+import { AssignPoliciesToGroupDto } from './dtos/assign-policies-to-group.dto.js';
 
 @Controller('admin/restrictions/policies')
 @ApiSecurity('admin-api-key')
@@ -69,6 +70,11 @@ export class PoliciesController {
   @HttpCode(HttpStatus.CREATED)
   create(@Body() body: CreatePolicyDto) {
     return this.policiesService.create(body);
+  }
+
+  @Patch('assign-group')
+  updateMany(@Body() body: AssignPoliciesToGroupDto) {
+    return this.policiesService.assignGroup(body);
   }
 
   @Patch('restore')

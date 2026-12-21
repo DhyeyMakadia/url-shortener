@@ -63,8 +63,8 @@ export class PolicyRepository {
   }
 
   deleteMany(ids: string[], deletedAt: Date) {
-    return this.prisma.db.orm.public.RestrictionPolicies.where((q) =>
-      q.id.in(ids),
+    return this.prisma.db.orm.public.RestrictionPolicies.where((policy) =>
+      policy.id.in(ids),
     )
       .where({ dateDeleted: null })
       .updateAndCount({
@@ -170,6 +170,14 @@ export class PolicyRepository {
     const [stats] = await this.prisma.db.query(plan);
 
     return stats;
+  }
+
+  assignGroup(ids: string[], groupId: string | null) {
+    return this.prisma.db.orm.public.RestrictionPolicies.where((policy) =>
+      policy.id.in(ids),
+    )
+      .where({ dateDeleted: null })
+      .updateAndCount({ groupId });
   }
 
   activeRules() {

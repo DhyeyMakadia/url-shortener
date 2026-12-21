@@ -44,7 +44,7 @@ model Urls {
 
 model RestrictionGroups {
   id          String                  @id @onCreate(uuid())
-  name        String
+  name        String                  @unique
   description Text?
   isActive    Boolean                 @default(true)
 

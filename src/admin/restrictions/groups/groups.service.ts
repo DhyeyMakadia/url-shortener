@@ -65,7 +65,7 @@ export class GroupsService {
       throw new NotFoundException('Restriction group not found.');
     }
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return updated;
   }
@@ -83,7 +83,7 @@ export class GroupsService {
       throw new NotFoundException('Restriction group not found.');
     }
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return deleted;
   }
@@ -92,7 +92,7 @@ export class GroupsService {
     const deleted = await this.groupRepository.deleteMany(ids, new Date());
 
     if (deleted.deletedGroups > 0) {
-      await this.urlSafetyService.reload();
+      await this.urlSafetyService.invalidate();
     }
 
     return deleted;
@@ -111,7 +111,7 @@ export class GroupsService {
       throw new NotFoundException('Deleted restriction group not found.');
     }
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return restored;
   }
@@ -120,7 +120,7 @@ export class GroupsService {
     const restored = await this.groupRepository.restoreMany(dto.ids);
 
     if (restored.restoredGroups > 0) {
-      await this.urlSafetyService.reload();
+      await this.urlSafetyService.invalidate();
     }
 
     return restored;

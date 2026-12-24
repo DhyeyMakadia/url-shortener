@@ -173,10 +173,20 @@ export class PolicyRepository {
   }
 
   assignGroup(ids: string[], groupId: string | null) {
-    return this.prisma.db.orm.public.RestrictionPolicies.where((policy) =>
-      policy.id.in(ids),
-    )
-      .where({ dateDeleted: null })
+    const query = this.prisma.db.orm.public.RestrictionPolicies.where(
+      (policy) => policy.id.in(ids),
+    ).where({ dateDeleted: null });
+
+    if (groupId === null) {
+      return query
+        .where((policy) => policy.groupId.isNotNull())
+        .updateAndCount({ groupId: null });
+    }
+
+    return query
+      .where((policy) =>
+        or(policy.groupId.isNull(), policy.groupId.neq(groupId)),
+      )
       .updateAndCount({ groupId });
   }
 

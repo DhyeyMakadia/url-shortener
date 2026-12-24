@@ -27,3 +27,7 @@ export const formatUrlResponse = (
 export function serializeBigInt(_key: string, value: unknown) {
   return typeof value === 'bigint' ? value.toString() : value;
 }
+
+export const sleep = (ms: number) => {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+};

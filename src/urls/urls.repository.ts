@@ -170,16 +170,6 @@ export class UrlsRepository {
       .updateAndCount({ dateDeleted: deletedAt });
   }
 
-  bulkDeleteExpired(gracePeriodCutoff: Date, deletedAt: Date) {
-    return this.prisma.db.orm.public.Urls.where({
-      dateDeleted: null,
-    })
-      .where(({ expiresAt }) => expiresAt.lt(gracePeriodCutoff))
-      .updateAndCount({
-        dateDeleted: deletedAt,
-      });
-  }
-
   purgeDeleted() {
     return this.prisma.db.orm.public.Urls.where(({ dateDeleted }) =>
       dateDeleted.isNotNull(),
@@ -196,6 +186,30 @@ export class UrlsRepository {
     return this.prisma.db.orm.public.Urls.where((q) => q.id.in(ids))
       .where(({ dateDeleted }) => dateDeleted.isNotNull())
       .updateAndCount({ dateDeleted: null });
+  }
+
+  async findExpiredIds(gracePeriodCutoff: Date, limit: number) {
+    const urls = await this.expiredBefore(gracePeriodCutoff)
+      .select('id')
+      .limit(limit)
+      .all();
+    return urls.map(({ id }) => id);
+  }
+
+  softDeleteExpired(
+    ids: Awaited<ReturnType<UrlsRepository['findExpiredIds']>>,
+    gracePeriodCutoff: Date,
+    deletedAt: Date,
+  ) {
+    return this.expiredBefore(gracePeriodCutoff)
+      .where(({ id }) => id.in(ids))
+      .updateAndCount({ dateDeleted: deletedAt });
+  }
+
+  private expiredBefore(cutoff: Date) {
+    return this.prisma.db.orm.public.Urls.where({ dateDeleted: null }).where(
+      ({ expiresAt }) => expiresAt.lt(cutoff),
+    );
   }
 
   private filteredQuery(filters: UrlFilters) {

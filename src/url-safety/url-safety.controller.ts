@@ -12,10 +12,11 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 export class UrlSafetyController {
   constructor(private readonly urlSafetyService: UrlSafetyService) {}
 
-  @Post('reload')
+  // TODO: TEMP
+  @Post('invalidate')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
-  reload() {
-    return this.urlSafetyService.reload();
+  invalidate() {
+    return this.urlSafetyService.invalidate();
   }
 }

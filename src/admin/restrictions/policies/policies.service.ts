@@ -93,7 +93,7 @@ export class PoliciesService {
 
     const response = await this.policyRepository.create(data);
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return response;
   }
@@ -116,7 +116,7 @@ export class PoliciesService {
       throw new NotFoundException('Restriction policy not found.');
     }
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return updated;
   }
@@ -134,7 +134,7 @@ export class PoliciesService {
       throw new NotFoundException('Restriction policy not found.');
     }
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return deleted;
   }
@@ -146,7 +146,7 @@ export class PoliciesService {
     );
 
     if (deletedCount > 0) {
-      await this.urlSafetyService.reload();
+      await this.urlSafetyService.invalidate();
     }
 
     return { deletedCount };
@@ -171,7 +171,7 @@ export class PoliciesService {
       throw new NotFoundException('Deleted restriction policy not found.');
     }
 
-    await this.urlSafetyService.reload();
+    await this.urlSafetyService.invalidate();
 
     return restored;
   }
@@ -180,7 +180,7 @@ export class PoliciesService {
     const restoredCount = await this.policyRepository.restoreMany(ids);
 
     if (restoredCount > 0) {
-      await this.urlSafetyService.reload();
+      await this.urlSafetyService.invalidate();
     }
 
     return { restoredCount };
@@ -199,16 +199,16 @@ export class PoliciesService {
       }
     }
 
-    const updated = await this.policyRepository.assignGroup(
+    const updatedCount = await this.policyRepository.assignGroup(
       data.ids,
       data.groupId,
     );
 
-    if (updated > 0) {
-      await this.urlSafetyService.reload();
+    if (updatedCount > 0) {
+      await this.urlSafetyService.invalidate();
     }
 
-    return updated;
+    return { updatedCount };
   }
 
   private async buildUpdateData(

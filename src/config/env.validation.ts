@@ -75,6 +75,11 @@ export function validateEnvironment(config: Record<string, unknown>) {
     throw new Error('ADMIN_API_KEY is required.');
   }
 
+  // Validate Redis
+  if (config.REDIS_URL) {
+    validateRedisUrl(config.REDIS_URL);
+  }
+
   return config;
 }
 
@@ -95,5 +100,14 @@ function validatePostgresUrl(value: unknown, name: string) {
     }
   } catch {
     throw new Error(`${name} must be a valid PostgreSQL connection URL.`);
+  }
+}
+
+function validateRedisUrl(value: unknown) {
+  const url =
+    typeof value === 'string' && URL.canParse(value) ? new URL(value) : null;
+
+  if (!url?.hostname || !['redis:', 'rediss:'].includes(url.protocol)) {
+    throw new Error('REDIS_URL must be a valid Redis connection URL.');
   }
 }

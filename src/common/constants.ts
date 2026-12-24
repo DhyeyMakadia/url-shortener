@@ -2,8 +2,22 @@ export const MAX_CODE_GENERATION_ATTEMPTS = 3;
 export const SHORT_CODE_REGEX = /^[0-9a-zA-Z]{7}$/;
 export const DEFAULT_URL_EXPIRY = 30;
 export const URL_EXPIRY_GRACE_PERIOD_DAYS = 30;
+export const URL_EXPIRY_CLEANUP_LOCK_KEY =
+  'locks:url-shortener:expired-url-cleanup';
 export const URL_EXPIRY_CLEANUP_LOCK_TTL_MS = 60000;
+export const URL_EXPIRY_CLEANUP_BATCH_SIZE = 1000;
 export const URL_EXPIRING_SOON_DAYS = 7;
+export const URL_EXPIRY_CLEANUP_CRON_KEY = 'expired-url-cleanup';
+
+export const URL_SAFETY_CACHE = {
+  versionKey: 'url-safety:rules:version',
+  rulesKeyPrefix: 'url-safety:rules:data:',
+  channel: 'url-safety:rules-updated',
+  lockKey: 'locks:url-safety-cache-refresh',
+  lockTtlMs: 30_000,
+  ttlSec: 300,
+  pollIntervalMs: 30_000,
+} as const;
 
 // FRAGILE: DO NOT CHANGE
 export const BASE62_ALPHABET =

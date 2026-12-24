@@ -62,18 +62,18 @@ Generate a separate key for each key version.
 
 Configure the following variables in your `.env` file:
 
-| Variable | Description |
-|---|---|
-| `PORT` | Application port. Defaults to `3000`. |
-| `BASE_URL` | Base URL used when generating short URLs. |
-| `DATABASE_URL` | PostgreSQL pooled connection URL. |
-| `DIRECT_URL` | Direct PostgreSQL connection URL, used by Prisma CLI operations. |
-| `SECRET_KEY_V1` | Secret key for version 1. |
-| `SECRET_KEY_V2` | Secret key for version 2, when configured. |
-| `CURRENT_KEY_VERSION` | Identifies the active secret key version. |
-| `SWAGGER_URL` | Swagger documentation route. |
-| `SWAGGER_USERNAME` | Username for Swagger Basic Authentication. |
-| `SWAGGER_PASSWORD` | Password for Swagger Basic Authentication. |
+| Variable              | Description                                                      |
+| --------------------- | ---------------------------------------------------------------- |
+| `PORT`                | Application port. Defaults to `3000`.                            |
+| `BASE_URL`            | Base URL used when generating short URLs.                        |
+| `DATABASE_URL`        | PostgreSQL pooled connection URL.                                |
+| `DIRECT_URL`          | Direct PostgreSQL connection URL, used by Prisma CLI operations. |
+| `SECRET_KEY_V1`       | Secret key for version 1.                                        |
+| `SECRET_KEY_V2`       | Secret key for version 2, when configured.                       |
+| `CURRENT_KEY_VERSION` | Identifies the active secret key version.                        |
+| `SWAGGER_URL`         | Swagger documentation route.                                     |
+| `SWAGGER_USERNAME`    | Username for Swagger Basic Authentication.                       |
+| `SWAGGER_PASSWORD`    | Password for Swagger Basic Authentication.                       |
 
 Example configuration:
 
@@ -156,12 +156,12 @@ The API documentation also exposes JSON and YAML document endpoints under the co
 
 ## API Endpoints
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api` | Create a short URL. |
-| `POST` | `/api/verify` | Verify a stored short URL code. |
-| `GET` | `/api/app/health` | Check application and database health. |
-| `GET` | `/:code` | Redirect to the original URL. |
+| Method | Endpoint          | Description                            |
+| ------ | ----------------- | -------------------------------------- |
+| `POST` | `/api`            | Create a short URL.                    |
+| `POST` | `/api/verify`     | Verify a stored short URL code.        |
+| `GET`  | `/api/app/health` | Check application and database health. |
+| `GET`  | `/:code`          | Redirect to the original URL.          |
 
 ### Create a short URL
 
@@ -247,14 +247,14 @@ This applies all pending migrations to the configured database.
 
 ### 3. Quick Reference
 
-| Environment | Command |
-|---|---|
-| Local | `npx prisma contract emit` |
-| Local | `npx prisma migration plan --name <migration_name>` |
-| Local | `npx prisma migration show <migration_directory>` |
-| Local | `npx prisma db migrate` |
-| Staging | `npx prisma db migrate` |
-| Production | `npx prisma db migrate` |
+| Environment | Command                                             |
+| ----------- | --------------------------------------------------- |
+| Local       | `npx prisma contract emit`                          |
+| Local       | `npx prisma migration plan --name <migration_name>` |
+| Local       | `npx prisma migration show <migration_directory>`   |
+| Local       | `npx prisma db migrate`                             |
+| Staging     | `npx prisma db migrate`                             |
+| Production  | `npx prisma db migrate`                             |
 
 ### Migration Best Practices
 
@@ -330,3 +330,8 @@ You may use, modify, and distribute this software in accordance with the terms o
 See the [LICENSE](LICENSE) file for the complete license text.
 
 For more information, visit the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) official page.
+
+### Redis (optional)
+
+- `REDIS_URL` empty or not set: single-instance mode. Run only one instance.
+- `REDIS_URL` set: multi-instance mode. Required before scaling horizontally.

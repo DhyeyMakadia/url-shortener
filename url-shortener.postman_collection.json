@@ -1,0 +1,1211 @@
+{
+  "info": {
+    "_postman_id": "95b4dc84-324a-40f9-a43f-b9e6742eca95",
+    "name": "url-shortener",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60397373",
+    "_collection_link": "https://go.postman.co/collection/60397373-95b4dc84-324a-40f9-a43f-b9e6742eca95?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "shortener",
+      "item": [
+        {
+          "name": "Create",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"url\": \"https://www.fast2.com/\"\r\n    // \"url\": \"https://google.com@good.com/\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/create",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "create"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Forwarded-For",
+                "value": "1.2.3.4",
+                "type": "text",
+                "disabled": true
+              },
+              {
+                "key": "X-Forwarded-For",
+                "value": "5.6.7.8",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"code\": \"wrdHPt4\"\r\n    // \"code\": \"mSeRbcb\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "verify"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Redirect",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lUaTQrz",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lUaTQrz"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Urls",
+          "item": [
+            {
+              "name": "List",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "$type": "{\"type\":\"\",\"format\":\"\",\"required\":false,\"deprecated\":false,\"default\":\"\",\"enum\":[],\"pattern\":\"\",\"minLength\":\"\",\"maxLength\":\"\",\"minItems\":\"\",\"maxItems\":\"\",\"minimum\":\"\",\"maximum\":\"\",\"uniqueItems\":false}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls?page=1&limit=20&sortBy=code&order=asc",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "$type": "{\"type\":\"\",\"format\":\"\",\"required\":false,\"deprecated\":false,\"default\":\"\",\"enum\":[],\"pattern\":\"\",\"minLength\":\"\",\"maxLength\":\"\",\"minItems\":\"\",\"maxItems\":\"\",\"minimum\":\"\",\"maximum\":\"\",\"uniqueItems\":false}",
+                      "description": "default=1 | min=1"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "20",
+                      "$type": "{\"type\":\"\",\"format\":\"\",\"required\":false,\"deprecated\":false,\"default\":\"\",\"enum\":[],\"pattern\":\"\",\"minLength\":\"\",\"maxLength\":\"\",\"minItems\":\"\",\"maxItems\":\"\",\"minimum\":\"\",\"maximum\":\"\",\"uniqueItems\":false}",
+                      "description": "default=20 | min=1 | max=100"
+                    },
+                    {
+                      "key": "sortBy",
+                      "value": "code",
+                      "$type": "{\"type\":\"\",\"format\":\"\",\"required\":false,\"deprecated\":false,\"default\":\"\",\"enum\":[],\"pattern\":\"\",\"minLength\":\"\",\"maxLength\":\"\",\"minItems\":\"\",\"maxItems\":\"\",\"minimum\":\"\",\"maximum\":\"\",\"uniqueItems\":false}",
+                      "description": "createdAt | updatedAt | expiresAt | code"
+                    },
+                    {
+                      "key": "order",
+                      "value": "asc",
+                      "$type": "{\"type\":\"\",\"format\":\"\",\"required\":false,\"deprecated\":false,\"default\":\"\",\"enum\":[],\"pattern\":\"\",\"minLength\":\"\",\"maxLength\":\"\",\"minItems\":\"\",\"maxItems\":\"\",\"minimum\":\"\",\"maximum\":\"\",\"uniqueItems\":false}",
+                      "description": "asc | desc"
+                    },
+                    {
+                      "key": "status",
+                      "value": "active",
+                      "description": "active | inactive",
+                      "disabled": true
+                    },
+                    {
+                      "key": "deleted",
+                      "value": "false",
+                      "description": "true | false | undefined",
+                      "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "fast",
+                      "description": "fields: [code, originalUrl]",
+                      "disabled": true
+                    },
+                    {
+                      "key": "expiryStatus",
+                      "value": "expiringSoon",
+                      "description": "valid | expiringSoon (7d) | expired | never",
+                      "disabled": true
+                    },
+                    {
+                      "key": "createdFrom",
+                      "value": "2026-11-30",
+                      "description": "yyyy-mm-dd",
+                      "disabled": true
+                    },
+                    {
+                      "key": "createdTo",
+                      "value": "2026-11-30",
+                      "description": "yyyy-mm-dd",
+                      "disabled": true
+                    },
+                    {
+                      "key": "expiresFrom",
+                      "value": "2027-11-27",
+                      "description": "yyyy-mm-dd",
+                      "disabled": true
+                    },
+                    {
+                      "key": "expiresTo",
+                      "value": "2027-11-27",
+                      "description": "yyyy-mm-dd",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get by Id",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/928a2cde-5990-4376-beea-79b6c9120e86",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "928a2cde-5990-4376-beea-79b6c9120e86"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Statistics",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/stats",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "stats"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"isActive\": true\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/928a2cde-5990-4376-beea-79b6c9120e86",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "928a2cde-5990-4376-beea-79b6c9120e86"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Restore",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/928a2cde-5990-4376-beea-79b6c9120e86/restore",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "928a2cde-5990-4376-beea-79b6c9120e86",
+                    "restore"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Bulk Restore",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"ids\": [\r\n        \"64c2d723-33ca-4834-ad17-ca0a74316a5e\",\r\n        \"c66c2e38-77da-4d54-8c77-496e73384898\"\r\n    ]\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/restore",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "restore"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/928a2cde-5990-4376-beea-79b6c9120e86",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "928a2cde-5990-4376-beea-79b6c9120e86"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Bulk Delete",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\r\n    \"ids\": [\r\n        \"64c2d723-33ca-4834-ad17-ca0a74316a5e\",\r\n        \"c66c2e38-77da-4d54-8c77-496e73384898\"\r\n    ]\r\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Purge Deleted",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "x-admin-api-key",
+                    "value": "{{admin_api_key}}",
+                    "type": "text"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/admin/urls/delete-all",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "admin",
+                    "urls",
+                    "delete-all"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Restrictions",
+          "item": [
+            {
+              "name": "Policies",
+              "item": [
+                {
+                  "name": "List",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies?page=1&limit=2&sortBy=priority&order=desc",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1",
+                          "description": "default=1 | min=1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "2",
+                          "description": "default=20 | min=1 | max=100"
+                        },
+                        {
+                          "key": "sortBy",
+                          "value": "priority",
+                          "description": "createdAt | updatedAt | expiresAt | priority"
+                        },
+                        {
+                          "key": "order",
+                          "value": "desc",
+                          "description": "asc | desc"
+                        },
+                        {
+                          "key": "search",
+                          "value": "example",
+                          "description": "fields: [value, reason, type, category, action, source]",
+                          "type": "text",
+                          "disabled": true
+                        },
+                        {
+                          "key": "type",
+                          "value": "DOMAIN",
+                          "description": "DOMAIN | URL | URL_PREFIX | RESOURCE | IP",
+                          "disabled": true
+                        },
+                        {
+                          "key": "category",
+                          "value": "ADMINISTRATIVE",
+                          "description": "MALWARE | PHISHING | SPAM | PROHIBITED_CONTENT | ADMINISTRATIVE | OTHER",
+                          "disabled": true
+                        },
+                        {
+                          "key": "source",
+                          "value": "MANUAL",
+                          "description": "MANUAL | THREAT_INTELLIGENCE | SYSTEM",
+                          "disabled": true
+                        },
+                        {
+                          "key": "action",
+                          "value": "BLOCK",
+                          "description": "BLOCK | WARN | FLAG",
+                          "type": "text",
+                          "disabled": true
+                        },
+                        {
+                          "key": "status",
+                          "value": "active",
+                          "description": "active | inactive",
+                          "disabled": true
+                        },
+                        {
+                          "key": "deleted",
+                          "value": "true",
+                          "description": "true | false | undefined",
+                          "disabled": true
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Get by Id",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/ed9a72f6-065f-4882-8af4-96468dd31e38",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "ed9a72f6-065f-4882-8af4-96468dd31e38"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Statistics",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/stats",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "stats"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    \"type\": \"DOMAIN\",\r\n    \"value\": \"https://fast3.com/\",\r\n    \"category\": \"ADMINISTRATIVE\",\r\n    \"action\": \"WARN\",\r\n    \"tags\": [\"test-admin\", \"TEST-Admin\", \"Tag\"],\r\n    \"includeSubdomains\": false\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Assign Group",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    \"ids\": [\r\n        \"158c96ba-578a-49c9-a7b5-ddb0b405f71d\",\r\n        \"7f23ccfa-ecfd-4dd8-a1be-2d6f85b37f98\"\r\n    ],\r\n    \"groupId\": null\r\n    // \"groupId\": \"9ca1199a-6a87-4981-b7c0-5534a6d269ff\" // Phishing\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/assign-group",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "assign-group"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Update",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    // \"type\": \"DOMAIN\",\r\n    // \"value\": \"https://fast4.com/\"\r\n    // \"category\": \"ADMINISTRATIVE\",\r\n    // \"action\": \"WARN\"\r\n    \"action\": \"BLOCK\"\r\n    // \"tags\": [\"test-admin\", \"TEST-Admin\", \"Tag\"],\r\n    // \"includeSubDomains\": false\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/ed9a72f6-065f-4882-8af4-96468dd31e38",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "ed9a72f6-065f-4882-8af4-96468dd31e38"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Restore",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/ed9a72f6-065f-4882-8af4-96468dd31e38/restore",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "ed9a72f6-065f-4882-8af4-96468dd31e38",
+                        "restore"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Bulk Restore",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    \"ids\": [\r\n        \"158c96ba-578a-49c9-a7b5-ddb0b405f71d\",\r\n        \"89a41b61-56d1-46f6-aed4-f0f601aa44d0\"\r\n    ]\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/restore",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "restore"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Delete",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies/ed9a72f6-065f-4882-8af4-96468dd31e38",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies",
+                        "ed9a72f6-065f-4882-8af4-96468dd31e38"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Bulk Delete",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    \"ids\": [\r\n        \"158c96ba-578a-49c9-a7b5-ddb0b405f71d\",\r\n        \"89a41b61-56d1-46f6-aed4-f0f601aa44d0\"\r\n    ]\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/policies",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "policies"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "Groups",
+              "item": [
+                {
+                  "name": "List",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups?page=1&limit=2&sortBy=name&order=desc",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "1",
+                          "description": "default=1 | min=1"
+                        },
+                        {
+                          "key": "limit",
+                          "value": "2",
+                          "description": "default=20 | min=1 | max=100"
+                        },
+                        {
+                          "key": "sortBy",
+                          "value": "name",
+                          "description": "createdAt | updatedAt | name"
+                        },
+                        {
+                          "key": "order",
+                          "value": "desc",
+                          "description": "asc | desc"
+                        },
+                        {
+                          "key": "search",
+                          "value": "example",
+                          "description": "fields: [value, reason, type, category, action, source]",
+                          "type": "text",
+                          "disabled": true
+                        },
+                        {
+                          "key": "status",
+                          "value": "active",
+                          "description": "active | inactive",
+                          "disabled": true
+                        },
+                        {
+                          "key": "deleted",
+                          "value": "true",
+                          "description": "true | false | undefined",
+                          "disabled": true
+                        }
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Get by Id",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups/9ca1199a-6a87-4981-b7c0-5534a6d269ff",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups",
+                        "9ca1199a-6a87-4981-b7c0-5534a6d269ff"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Statistics",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups/stats",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups",
+                        "stats"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Create",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n//     \"name\": \"Phishing\",\r\n//     \"description\": \"This Group contains all constraints related to phishing.\"\r\n    \"name\": \"Malwares\",\r\n    \"description\": \"This Group contains all constraints related to malwares.\"\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Update",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    // \"name\": \"Phishing\"\r\n    // \"description\": \"This Group contains all constraints related to phishing.\"\r\n    \"isActive\": true\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups/9ca1199a-6a87-4981-b7c0-5534a6d269ff",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups",
+                        "9ca1199a-6a87-4981-b7c0-5534a6d269ff"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Restore",
+                  "request": {
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups/9ca1199a-6a87-4981-b7c0-5534a6d269ff/restore",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups",
+                        "9ca1199a-6a87-4981-b7c0-5534a6d269ff",
+                        "restore"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Bulk Restore",
+                  "request": {
+                    "auth": {
+                      "type": "noauth"
+                    },
+                    "method": "PATCH",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    \"ids\": [\r\n        \"9ca1199a-6a87-4981-b7c0-5534a6d269ff\",\r\n        \"7424d405-17a3-4af6-89c4-a0b70b1dda94\"\r\n    ]\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups/restore",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups",
+                        "restore"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Delete",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups/9ca1199a-6a87-4981-b7c0-5534a6d269ff",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups",
+                        "9ca1199a-6a87-4981-b7c0-5534a6d269ff"
+                      ]
+                    }
+                  },
+                  "response": []
+                },
+                {
+                  "name": "Bulk Delete",
+                  "request": {
+                    "method": "DELETE",
+                    "header": [
+                      {
+                        "key": "x-admin-api-key",
+                        "value": "{{admin_api_key}}",
+                        "type": "text"
+                      }
+                    ],
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\r\n    \"ids\": [\r\n        \"9ca1199a-6a87-4981-b7c0-5534a6d269ff\",\r\n        \"7424d405-17a3-4af6-89c4-a0b70b1dda94\"\r\n    ]\r\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "url": {
+                      "raw": "{{base_url}}/api/admin/restrictions/groups",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "admin",
+                        "restrictions",
+                        "groups"
+                      ]
+                    }
+                  },
+                  "response": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Url Safety",
+      "item": [
+        {
+          "name": "Invalidate",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/url-safety/invalidate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "url-safety",
+                "invalidate"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/app/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "api",
+            "app",
+            "health"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

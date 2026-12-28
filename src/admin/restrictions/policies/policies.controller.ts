@@ -26,10 +26,13 @@ import { GetPoliciesQueryDto } from './dtos/get-policies-query.dto.js';
 import { UpdatePolicyDto } from './dtos/update-policy.dto.js';
 import { BulkPolicyIdsDto } from './dtos/bulk-policy-ids.dto.js';
 import { AssignPoliciesToGroupDto } from './dtos/assign-policies-to-group.dto.js';
+import { RATE_LIMITS } from '../../../common/constants.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('admin/restrictions/policies')
 @ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
+@Throttle({ default: RATE_LIMITS.admin })
 export class PoliciesController {
   constructor(private readonly policiesService: PoliciesService) {}
 

@@ -35,3 +35,8 @@ export const SECRET_KEY_HEX_LENGTH = SECRET_KEY_BYTE_LENGTH * 2;
 export const CLS_KEYS = {
   WARNINGS: 'warnings',
 };
+
+export const RATE_LIMITS = {
+  public: { ttl: 60_000, limit: 10 },
+  admin: { ttl: 60_000, limit: 100 },
+} as const;

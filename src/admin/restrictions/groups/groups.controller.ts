@@ -10,16 +10,28 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { GroupsService } from './groups.service.js';
 import { CreateGroupDto } from './dtos/create-group.dto.js';
 import { UpdateGroupDto } from './dtos/update-group.dto.js';
 import { BulkGroupIdsDto } from './dtos/bulk-group-ids.dto.js';
 import { ResponseMessage } from '../../../common/decorators/http-response.decorators.js';
-import { ApiOperation, ApiParam, ApiResponse } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiSecurity,
+} from '@nestjs/swagger';
 import { GetGroupsQueryDto } from './dtos/get-groups-query.dto.js';
+import { Throttle } from '@nestjs/throttler';
+import { AdminApiKeyGuard } from '../../../common/guards/admin-api-key.guard.js';
+import { RATE_LIMITS } from '../../../common/constants.js';
 
 @Controller('admin/restrictions/groups')
+@ApiSecurity('admin-api-key')
+@UseGuards(AdminApiKeyGuard)
+@Throttle({ default: RATE_LIMITS.admin })
 export class GroupsController {
   constructor(private readonly groupsService: GroupsService) {}
 

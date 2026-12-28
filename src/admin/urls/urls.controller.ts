@@ -23,10 +23,13 @@ import { UpdateUrlDto } from './dtos/update-url.dto.js';
 import { ResponseMessage } from '../../common/decorators/http-response.decorators.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
+import { Throttle } from '@nestjs/throttler';
+import { RATE_LIMITS } from '../../common/constants.js';
 
 @Controller({ path: 'admin/urls' })
 @ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
+@Throttle({ default: RATE_LIMITS.admin })
 export class UrlsController {
   constructor(private readonly urlsService: UrlsService) {}
 

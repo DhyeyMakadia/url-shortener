@@ -8,12 +8,11 @@ import {
   Param,
   Post,
   Res,
-  UseGuards,
 } from '@nestjs/common';
 import { ShortenerService } from './shortener.service.js';
 import { CreateUrlDto } from './dtos/create-url.dto.js';
 import { VerifyUrlCodeDto } from './dtos/verify-url-code.dto.js';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiParam } from '@nestjs/swagger';
 import {
   ResponseMessage,
@@ -32,6 +31,7 @@ export class ShortenerController {
   ) {}
 
   @Get(':code')
+  @SkipThrottle()
   @SkipResponseWrap()
   @Header('Cache-Control', 'no-store')
   @ApiParam({
@@ -54,7 +54,6 @@ export class ShortenerController {
   }
 
   @Post('create')
-  @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.CREATED)
   @ResponseMessage('Short-Url created.')
   createShortUrl(@Body() body: CreateUrlDto) {
@@ -63,7 +62,6 @@ export class ShortenerController {
 
   @Post('verify')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
   verifyUrlCode(@Body() { code }: VerifyUrlCodeDto) {
     return this.shortenerService.verify(code);
   }

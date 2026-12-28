@@ -5,7 +5,6 @@ import { randomUUID } from 'node:crypto';
 import { URL_SAFETY_CACHE } from '../common/constants.js';
 import { sleep } from '../common/functions.js';
 import { SharedCache } from '../instance-coordination/cache/shared.cache.js';
-import { InstanceCoordinator } from '../instance-coordination/coordinator/instance.coordinator.js';
 import { getDefaultRestrictionRules } from './default-restriction-rules.constants.js';
 import { PolicyRepository } from './policy.repository.js';
 import {
@@ -15,6 +14,8 @@ import {
 } from './restriction.evaluator.js';
 import { RestrictionRule } from './url-safety.types.js';
 import { inspect } from 'node:util';
+import { SharedPubSub } from '../instance-coordination/pub-sub/shared.pub-sub.js';
+import { SharedLock } from '../instance-coordination/lock/shared.lock.js';
 
 const LOCK_ATTEMPTS = 20;
 const LOCK_RETRY_DELAY_MS = 250;
@@ -38,7 +39,8 @@ export class UrlSafetyService implements OnModuleInit {
   constructor(
     private readonly policyRepository: PolicyRepository,
     private readonly cache: SharedCache,
-    private readonly instanceCoordinator: InstanceCoordinator,
+    private readonly pubSub: SharedPubSub,
+    private readonly lock: SharedLock,
     config: ConfigService,
   ) {
     this.defaults = getDefaultRestrictionRules(config.getOrThrow('BASE_URL'));
@@ -50,7 +52,7 @@ export class UrlSafetyService implements OnModuleInit {
   }
 
   async onModuleInit(): Promise<void> {
-    this.instanceCoordinator.subscribe(URL_SAFETY_CACHE.channel, (version) => {
+    this.pubSub.subscribe(URL_SAFETY_CACHE.channel, (version) => {
       if (version !== this.version) void this.sync();
     });
     await this.sync();
@@ -130,7 +132,7 @@ export class UrlSafetyService implements OnModuleInit {
 
   private async rebuildWithLock(): Promise<void> {
     for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt++) {
-      const ran = await this.instanceCoordinator.runExclusive(
+      const ran = await this.lock.runExclusive(
         URL_SAFETY_CACHE.lockKey,
         URL_SAFETY_CACHE.lockTtlMs,
         (signal) => this.rebuild(signal),
@@ -160,7 +162,7 @@ export class UrlSafetyService implements OnModuleInit {
 
     this.version = version;
     this.publishedChanges = changes;
-    await this.instanceCoordinator.publish(URL_SAFETY_CACHE.channel, version);
+    await this.pubSub.publish(URL_SAFETY_CACHE.channel, version);
   }
 
   private async loadFromDatabase(): Promise<RestrictionRule[]> {

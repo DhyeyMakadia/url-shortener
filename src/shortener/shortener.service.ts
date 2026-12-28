@@ -33,7 +33,7 @@ import {
 } from '../url-safety/url-safety.constants.js';
 import { ClsService } from 'nestjs-cls';
 import { RestrictionWarning } from '../url-safety/url-safety.types.js';
-import { InstanceCoordinator } from '../instance-coordination/coordinator/instance.coordinator.js';
+import { SharedLock } from '../instance-coordination/lock/shared.lock.js';
 
 @Injectable()
 export class ShortenerService {
@@ -45,7 +45,7 @@ export class ShortenerService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
-    private readonly instanceCoordinator: InstanceCoordinator,
+    private readonly lock: SharedLock,
     private readonly urlsRepository: UrlsRepository,
     private readonly urlSafetyService: UrlSafetyService,
     private readonly cls: ClsService,
@@ -250,7 +250,7 @@ export class ShortenerService {
     waitForCompletion: true,
   })
   private async cleanUpExpiredUrls() {
-    const ran = await this.instanceCoordinator.runExclusive(
+    const ran = await this.lock.runExclusive(
       URL_EXPIRY_CLEANUP_LOCK_KEY,
       URL_EXPIRY_CLEANUP_LOCK_TTL_MS,
       (signal) => this.softDeleteExpiredUrls(signal),

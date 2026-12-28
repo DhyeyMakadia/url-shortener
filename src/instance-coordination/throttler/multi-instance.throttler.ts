@@ -43,4 +43,13 @@ export class MultiInstanceThrottler extends SharedThrottler {
       return this.fallback.increment(key, ttl, limit, blockDuration);
     }
   }
+
+  async isBlocked(key: string, limit: number): Promise<boolean> {
+    try {
+      const hits = await this.redis.client.get(`throttler:${key}`);
+      return Number(hits) > limit;
+    } catch {
+      return this.fallback.isBlocked(key, limit);
+    }
+  }
 }

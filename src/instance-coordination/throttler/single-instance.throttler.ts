@@ -34,6 +34,13 @@ export class SingleInstanceThrottler extends SharedThrottler {
     );
   }
 
+  isBlocked(key: string, limit: number): Promise<boolean> {
+    const counter = this.counters.get(key);
+    return Promise.resolve(
+      !!counter && counter.expiresAt > Date.now() && counter.hits > limit,
+    );
+  }
+
   private removeExpired(): void {
     const now = Date.now();
     for (const [key, { expiresAt }] of this.counters) {

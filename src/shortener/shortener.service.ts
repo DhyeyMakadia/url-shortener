@@ -34,6 +34,10 @@ import {
 import { ClsService } from 'nestjs-cls';
 import { RestrictionWarning } from '../url-safety/url-safety.types.js';
 import { SharedLock } from '../instance-coordination/lock/shared.lock.js';
+import {
+  UnknownCodeException,
+  URL_UNAVAILABLE_MESSAGE,
+} from './unknown-code.exception.js';
 
 @Injectable()
 export class ShortenerService {
@@ -61,21 +65,14 @@ export class ShortenerService {
 
   async resolve(code: string) {
     const url = await this.urlsRepository.findByCode(code);
-    const now = new Date();
+    if (!url) throw new UnknownCodeException();
 
-    this.enforceUrlSafety(url?.originalUrl ?? '', 'REDIRECT');
-
-    if (
-      !url ||
-      !url.isActive ||
-      url.dateDeleted ||
-      (url.expiresAt && new Date(url.expiresAt) <= now)
-    ) {
-      throw new NotFoundException(
-        'This short URL is invalid or no longer available.',
-      );
+    const isExpired = url.expiresAt && new Date(url.expiresAt) <= new Date();
+    if (!url.isActive || url.dateDeleted || isExpired) {
+      throw new NotFoundException(URL_UNAVAILABLE_MESSAGE);
     }
 
+    this.enforceUrlSafety(url?.originalUrl ?? '', 'REDIRECT');
     return url.originalUrl;
   }
 

@@ -28,4 +28,6 @@ export abstract class SharedThrottler implements ThrottlerStorage {
       timeToBlockExpire: isBlocked ? seconds : 0,
     };
   }
+
+  abstract isBlocked(key: string, limit: number): Promise<boolean>;
 }

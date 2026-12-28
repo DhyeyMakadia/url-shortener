@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Res,
+  UseInterceptors,
 } from '@nestjs/common';
 import { ShortenerService } from './shortener.service.js';
 import { CreateUrlDto } from './dtos/create-url.dto.js';
@@ -22,6 +23,7 @@ import { ClsService } from 'nestjs-cls';
 import { RestrictionWarning } from '../url-safety/url-safety.types.js';
 import { CLS_KEYS } from '../common/constants.js';
 import type { Response } from 'express';
+import { UnknownCodeInterceptor } from '../common/interceptors/unknown-code.interceptor.js';
 
 @Controller()
 export class ShortenerController {
@@ -31,6 +33,7 @@ export class ShortenerController {
   ) {}
 
   @Get(':code')
+  @UseInterceptors(UnknownCodeInterceptor)
   @SkipThrottle()
   @SkipResponseWrap()
   @Header('Cache-Control', 'no-store')

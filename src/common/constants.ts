@@ -39,4 +39,5 @@ export const CLS_KEYS = {
 export const RATE_LIMITS = {
   public: { ttl: 60_000, limit: 10 },
   admin: { ttl: 60_000, limit: 100 },
+  unknownCode: { ttl: 60_000, limit: 20 },
 } as const;

@@ -80,6 +80,15 @@ export function validateEnvironment(config: Record<string, unknown>) {
     validateRedisUrl(config.REDIS_URL);
   }
 
+  // Validate TRUST_PROXY_HOPS (optional, defaults to 0).
+  if (config.TRUST_PROXY_HOPS !== undefined) {
+    const hops = Number(config.TRUST_PROXY_HOPS);
+
+    if (!Number.isInteger(hops) || hops < 0 || hops > 10) {
+      throw new Error('TRUST_PROXY_HOPS must be an integer between 0 and 10.');
+    }
+  }
+
   return config;
 }
 

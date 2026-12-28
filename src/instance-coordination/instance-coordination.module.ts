@@ -11,6 +11,9 @@ import { MultiInstanceLock } from './lock/multi-instance.lock.js';
 import { SharedPubSub } from './pub-sub/shared.pub-sub.js';
 import { SingleInstancePubSub } from './pub-sub/single-instance.pub-sub.js';
 import { MultiInstancePubSub } from './pub-sub/multi-instance.pub-sub.js';
+import { MultiInstanceThrottler } from './throttler/multi-instance.throttler.js';
+import { SharedThrottler } from './throttler/shared.throttler.js';
+import { SingleInstanceThrottler } from './throttler/single-instance.throttler.js';
 
 const redisConnectionProvider: Provider = {
   provide: RedisConnection,
@@ -44,7 +47,8 @@ const byMode = <T>(
     byMode(SharedLock, SingleInstanceLock, MultiInstanceLock),
     byMode(SharedPubSub, SingleInstancePubSub, MultiInstancePubSub),
     byMode(SharedCache, SingleInstanceCache, MultiInstanceCache),
+    byMode(SharedThrottler, SingleInstanceThrottler, MultiInstanceThrottler),
   ],
-  exports: [SharedLock, SharedPubSub, SharedCache],
+  exports: [SharedLock, SharedPubSub, SharedCache, SharedThrottler],
 })
 export class InstanceCoordinationModule {}

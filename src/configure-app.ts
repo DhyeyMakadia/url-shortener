@@ -12,6 +12,7 @@ import { serializeBigInt } from './common/functions.js';
 import { ClsMiddleware } from 'nestjs-cls';
 
 const swaggerUrl = process.env['SWAGGER_URL'];
+const trustedHops = Number(process.env['TRUST_PROXY_HOPS'] ?? 0);
 
 export function configureApp(app: NestExpressApplication): void {
   // app.enableCors({
@@ -19,6 +20,8 @@ export function configureApp(app: NestExpressApplication): void {
   //   methods: ['GET', 'POST'],
   //   allowedHeaders: ['Content-Type'],
   // });
+
+  app.set('trust proxy', trustedHops);
 
   // TEMP
   // app.use(helmet());

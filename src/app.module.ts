@@ -16,6 +16,7 @@ import { UrlSafetyModule } from './url-safety/url-safety.module.js';
 import { ClsModule } from 'nestjs-cls';
 import { InstanceCoordinationModule } from './instance-coordination/instance-coordination.module.js';
 import { RATE_LIMITS } from './common/constants.js';
+import { SharedThrottler } from './instance-coordination/throttler/shared.throttler.js';
 
 @Module({
   imports: [
@@ -27,7 +28,13 @@ import { RATE_LIMITS } from './common/constants.js';
         generateId: true,
       },
     }),
-    ThrottlerModule.forRoot({ throttlers: [RATE_LIMITS.public] }),
+    ThrottlerModule.forRootAsync({
+      inject: [SharedThrottler],
+      useFactory: (storage: SharedThrottler) => ({
+        throttlers: [RATE_LIMITS.public],
+        storage,
+      }),
+    }),
     ScheduleModule.forRoot(),
 
     InstanceCoordinationModule,

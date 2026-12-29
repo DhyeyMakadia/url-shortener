@@ -38,6 +38,7 @@ import {
   UnknownCodeException,
   URL_UNAVAILABLE_MESSAGE,
 } from './unknown-code.exception.js';
+import { UrlRedirectCacheService } from '../urls/url-redirect-cache.service.js';
 
 @Injectable()
 export class ShortenerService {
@@ -53,6 +54,7 @@ export class ShortenerService {
     private readonly urlsRepository: UrlsRepository,
     private readonly urlSafetyService: UrlSafetyService,
     private readonly cls: ClsService,
+    private readonly urlRedirectCache: UrlRedirectCacheService,
   ) {
     this.baseUrl = configService.getOrThrow<string>('BASE_URL');
     this.keyVersion = Number(
@@ -64,8 +66,21 @@ export class ShortenerService {
   }
 
   async resolve(code: string) {
-    const url = await this.urlsRepository.findByCode(code);
-    if (!url) throw new UnknownCodeException();
+    let url = await this.urlRedirectCache.get(code);
+
+    if (!url) {
+      const databaseUrl = await this.urlsRepository.findByCode(code);
+      if (!databaseUrl) throw new UnknownCodeException();
+
+      url = {
+        originalUrl: databaseUrl.originalUrl,
+        isActive: databaseUrl.isActive,
+        expiresAt: databaseUrl.expiresAt?.toISOString() ?? null,
+        dateDeleted: databaseUrl.dateDeleted?.toISOString() ?? null,
+      };
+
+      await this.urlRedirectCache.set(code, databaseUrl);
+    }
 
     const isExpired = url.expiresAt && new Date(url.expiresAt) <= new Date();
     if (!url.isActive || url.dateDeleted || isExpired) {
@@ -168,10 +183,12 @@ export class ShortenerService {
     }
 
     if (existing.expiresAt && new Date(existing.expiresAt) <= new Date()) {
-      return this.urlsRepository.updateExpiry(
+      const updated = this.urlsRepository.updateExpiry(
         existing.id,
         this.getExpiryDate(),
       );
+      await this.urlRedirectCache.invalidate(existing.code);
+      return updated;
     }
 
     return existing;
@@ -272,12 +289,17 @@ export class ShortenerService {
         gracePeriodCutoff,
         URL_EXPIRY_CLEANUP_BATCH_SIZE,
       );
+
+      const codes = await this.urlsRepository.findCodesByIds(ids);
+
       total += await this.urlsRepository.softDeleteExpired(
         ids,
         gracePeriodCutoff,
         now,
       );
       batchSize = ids.length;
+
+      await this.urlRedirectCache.invalidateAll(codes);
     } while (batchSize === URL_EXPIRY_CLEANUP_BATCH_SIZE);
 
     this.logger.log(

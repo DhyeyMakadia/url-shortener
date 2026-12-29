@@ -1,6 +1,7 @@
 import { RedisConnection } from '../redis.connection.js';
 import { SharedCache } from './shared.cache.js';
 
+// NOTE: Redis errors are intentionally propagated so each consuming service can apply its own fallback strategy.
 export class MultiInstanceCache extends SharedCache {
   constructor(private readonly redis: RedisConnection) {
     super();

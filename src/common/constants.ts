@@ -41,3 +41,8 @@ export const RATE_LIMITS = {
   admin: { ttl: 60_000, limit: 100 },
   unknownCode: { ttl: 60_000, limit: 20 },
 } as const;
+
+export const URL_REDIRECT_CACHE = {
+  keyPrefix: 'url-redirect:',
+  ttlSec: 300,
+} as const;

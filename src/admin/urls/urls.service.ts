@@ -15,12 +15,14 @@ import type {
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { buildDateRange } from '../../common/utils/date-range.util.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
+import { UrlRedirectCacheService } from '../../urls/url-redirect-cache.service.js';
 
 @Injectable()
 export class UrlsService {
   private readonly baseUrl: string;
   constructor(
     private readonly urlsRepository: UrlsRepository,
+    private readonly urlRedirectCache: UrlRedirectCacheService,
     configService: ConfigService,
   ) {
     this.baseUrl = configService.getOrThrow<string>('BASE_URL');
@@ -83,6 +85,8 @@ export class UrlsService {
       throw new NotFoundException('Record not found.');
     }
 
+    await this.urlRedirectCache.invalidate(existing.code);
+
     return updated;
   }
 
@@ -99,11 +103,17 @@ export class UrlsService {
       throw new NotFoundException('Record not found.');
     }
 
+    await this.urlRedirectCache.invalidate(existing.code);
+
     return deleted;
   }
 
   async deleteMany({ ids }: BulkUrlIdsDto) {
+    const codes = await this.urlsRepository.findCodesByIds(ids);
+
     const deletedCount = await this.urlsRepository.deleteMany(ids, new Date());
+
+    await this.urlRedirectCache.invalidateAll(codes);
     return { deletedCount };
   }
 
@@ -125,11 +135,19 @@ export class UrlsService {
       throw new NotFoundException('Record not found.');
     }
 
+    await this.urlRedirectCache.invalidate(existing.code);
+
     return restored;
   }
 
   async restoreMany({ ids }: BulkUrlIdsDto) {
+    const codes = await this.urlsRepository.findCodesByIds(ids, {
+      deleted: true,
+    });
+
     const restoredCount = await this.urlsRepository.restoreMany(ids);
+
+    await this.urlRedirectCache.invalidateAll(codes);
     return { restoredCount };
   }
 

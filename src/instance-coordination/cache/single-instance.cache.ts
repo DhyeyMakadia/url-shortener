@@ -9,7 +9,14 @@ export class SingleInstanceCache extends SharedCache {
   private readonly entries = new Map<string, Entry>();
 
   get(key: string): Promise<string | null> {
-    return Promise.resolve(this.entries.get(key)?.value ?? null);
+    const entry = this.entries.get(key);
+
+    if (!entry) return Promise.resolve(null);
+
+    this.entries.delete(key);
+    this.entries.set(key, entry);
+
+    return Promise.resolve(entry.value);
   }
 
   set(key: string, value: string, ttlMs: number): Promise<void> {
@@ -36,7 +43,7 @@ export class SingleInstanceCache extends SharedCache {
   }
 
   private removeOldest(): void {
-    const [oldest] = this.entries.keys();
+    const oldest = this.entries.keys().next().value as string;
     if (oldest !== undefined) this.remove(oldest);
   }
 }

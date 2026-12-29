@@ -206,6 +206,20 @@ export class UrlsRepository {
       .updateAndCount({ dateDeleted: deletedAt });
   }
 
+  async findCodesByIds(
+    ids: string[],
+    { deleted = false } = {},
+  ): Promise<string[]> {
+    const records = await this.prisma.db.orm.public.Urls.where((q) =>
+      deleted ? q.dateDeleted.isNotNull() : q.dateDeleted.isNull(),
+    )
+      .where((q) => q.id.in(ids))
+      .select('code')
+      .all();
+
+    return records.map((record) => record.code);
+  }
+
   private expiredBefore(cutoff: Date) {
     return this.prisma.db.orm.public.Urls.where({ dateDeleted: null }).where(
       ({ expiresAt }) => expiresAt.lt(cutoff),

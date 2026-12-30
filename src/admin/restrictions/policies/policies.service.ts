@@ -73,6 +73,15 @@ export class PoliciesService {
       priority: dto.priority ?? undefined,
     };
 
+    if (
+      dto.type !== RESTRICTION_TYPE.Domain &&
+      dto.includeSubdomains !== undefined
+    ) {
+      throw new BadRequestException(
+        'includeSubdomains can only be set for DOMAIN restrictions.',
+      );
+    }
+
     if (expiresAt != null) {
       data.expiresAt = new Date(expiresAt);
 
@@ -218,6 +227,12 @@ export class PoliciesService {
     const { expiresAt, ...fields } = updates;
     const data: PolicyUpdateInput = { ...fields };
 
+    if (Object.values(updates).every((value) => value === undefined)) {
+      throw new BadRequestException(
+        'At least one field must be provided for update.',
+      );
+    }
+
     const type = updates.type ?? existing.type;
     const value = updates.value ?? existing.value;
     if (updates.type !== undefined || updates.value !== undefined) {
@@ -257,12 +272,6 @@ export class PoliciesService {
         );
       }
       data.includeSubdomains = false;
-    }
-
-    if (Object.keys(data).length === 0) {
-      throw new BadRequestException(
-        'At least one field must be provided for update.',
-      );
     }
 
     return data;

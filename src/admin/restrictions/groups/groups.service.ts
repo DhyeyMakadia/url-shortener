@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -15,6 +16,7 @@ import { UrlSafetyService } from '../../../url-safety/url-safety.service.js';
 import { BulkGroupIdsDto } from './dtos/bulk-group-ids.dto.js';
 import { GetGroupsQueryDto } from './dtos/get-groups-query.dto.js';
 import { buildDateRange } from '../../../common/utils/date-range.util.js';
+import { isUniqueConstraintViolation } from '../../../common/utils/database-error.util.js';
 
 @Injectable()
 export class GroupsService {
@@ -47,7 +49,7 @@ export class GroupsService {
 
   async create(dto: CreateGroupDto) {
     const data: GroupCreateInput = { ...dto };
-    return this.groupRepository.create(data);
+    return this.groupRepository.create(data).catch(handleDuplicateName);
   }
 
   async update(id: string, updates: UpdateGroupDto) {
@@ -59,7 +61,9 @@ export class GroupsService {
 
     const data = this.buildUpdateData(updates);
 
-    const updated = await this.groupRepository.update(id, data);
+    const updated = await this.groupRepository
+      .update(id, data)
+      .catch(handleDuplicateName);
 
     if (!updated) {
       throw new NotFoundException('Restriction group not found.');
@@ -154,3 +158,10 @@ export class GroupsService {
     return data;
   }
 }
+
+const handleDuplicateName = (error: unknown): never => {
+  if (isUniqueConstraintViolation(error, 'RestrictionGroups_name_key')) {
+    throw new ConflictException('Restriction group name already exists.');
+  }
+  throw error;
+};

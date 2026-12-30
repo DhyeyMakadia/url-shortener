@@ -3,8 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -13,12 +11,6 @@ import {
 } from '@nestjs/common';
 import { UrlsService } from './urls.service.js';
 import { AdminApiKeyGuard } from '../../common/guards/admin-api-key.guard.js';
-import {
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiSecurity,
-} from '@nestjs/swagger';
 import { UpdateUrlDto } from './dtos/update-url.dto.js';
 import { ResponseMessage } from '../../common/decorators/http-response.decorators.js';
 import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
@@ -26,107 +18,124 @@ import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 import { Throttle } from '@nestjs/throttler';
 import { RATE_LIMITS } from '../../common/constants.js';
 import { BulkUpdateStatusDto } from './dtos/bulk-update-status.dto.js';
+import {
+  ApiAdmin,
+  ApiDocs,
+} from '../../common/decorators/api-docs.decorator.js';
 
 @Controller({ path: 'admin/urls' })
-@ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
 @Throttle({ default: RATE_LIMITS.admin })
+@ApiAdmin('Admin URLs')
 export class UrlsController {
   constructor(private readonly urlsService: UrlsService) {}
 
   @Get('stats')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get URL statistics' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Returns URL statistics for the admin dashboard.',
-  })
+  @ApiDocs({ summary: 'Get URL statistics', ok: 'URL statistics.' })
   statistics() {
     return this.urlsService.statistics();
   }
 
   @Get()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get all URLs with pagination' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Paginated list of URL records.',
+  @ApiDocs({
+    summary: 'Get all URLs',
+    ok: 'Paginated URLs.',
+    badRequest: 'Invalid query or date range.',
   })
   findAll(@Query() query: GetUrlsQueryDto) {
     return this.urlsService.findAll(query);
   }
 
   @Get(':id')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get URL details by ID' })
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the URL record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Get a URL (including soft-deleted)',
+    ok: 'The URL.',
+    id: true,
+    badRequest: 'Invalid ID.',
+    notFound: 'Record not found.',
   })
   findById(@Param('id', ParseUUIDPipe) id: string) {
     return this.urlsService.findById(id);
   }
 
   @Patch('status')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('URLs status updated successfully.')
+  @ApiDocs({
+    summary: 'Enable or disable multiple URLs',
+    ok: 'Returns updatedCount.',
+    badRequest: 'Invalid body.',
+  })
   updateStatus(@Body() body: BulkUpdateStatusDto) {
     return this.urlsService.updateStatus(body);
   }
 
   @Patch('restore')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('URLs restored successfully.')
+  @ApiDocs({
+    summary: 'Restore multiple URLs',
+    ok: 'Returns restoredCount.',
+    badRequest: 'Invalid body.',
+  })
   restoreMany(@Body() body: BulkUrlIdsDto) {
     return this.urlsService.restoreMany(body);
   }
 
   @Patch(':id/restore')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL restored successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the URL record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Restore a URL',
+    ok: 'URL restored.',
+    id: true,
+    badRequest: 'Invalid ID.',
+    notFound: 'Record not found.',
   })
   restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.urlsService.restore(id);
   }
 
   @Patch(':id')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL updated successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the URL record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Update a URL',
+    ok: 'URL updated.',
+    id: true,
+    badRequest: 'Invalid ID or body, past expiry, or no fields.',
+    notFound: 'Record not found.',
+    conflict: 'Another URL record already uses this destination.',
   })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateUrlDto) {
     return this.urlsService.update(id, body);
   }
 
   @Delete()
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('URLs deleted successfully.')
+  @ApiDocs({
+    summary: 'Soft-delete multiple URLs',
+    ok: 'Returns deletedCount.',
+    badRequest: 'Invalid body.',
+  })
   deleteMany(@Body() body: BulkUrlIdsDto) {
     return this.urlsService.deleteMany(body);
   }
 
   @Delete('delete-all')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('Deleted URLs permanently removed.')
+  @ApiDocs({
+    summary: 'Permanently delete all soft-deleted URLs',
+    ok: 'Returns deletedCount.',
+  })
   permanentlyDeleteSoftDeleted() {
     return this.urlsService.purgeDeleted();
   }
 
   @Delete(':id')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('URL deleted successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the URL record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Soft-delete a URL',
+    ok: 'URL deleted.',
+    id: true,
+    badRequest: 'Invalid ID.',
+    notFound: 'Record not found.',
   })
   delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.urlsService.delete(id);

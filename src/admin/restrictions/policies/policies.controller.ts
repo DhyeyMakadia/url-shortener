@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -65,7 +66,7 @@ export class PoliciesController {
   @ApiDocs({
     summary: 'Create a Policy',
     ok: 'Policy created.',
-    status: 201,
+    status: HttpStatus.CREATED,
     badRequest:
       'Invalid body, past expiry, or includeSubdomains on non-DOMAIN.',
     notFound: 'Restriction group not found.',

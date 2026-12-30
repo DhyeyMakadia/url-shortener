@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -64,7 +65,7 @@ export class GroupsController {
   @ApiDocs({
     summary: 'Create a Group',
     ok: 'Group created.',
-    status: 201,
+    status: HttpStatus.CREATED,
     badRequest: 'Invalid body.',
     conflict: 'Group name already exists.',
   })

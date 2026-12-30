@@ -40,7 +40,7 @@ export class ShortenerController {
   @Header('Cache-Control', 'no-store')
   @ApiDocs({
     summary: 'Redirect to the original URL',
-    status: 302,
+    status: HttpStatus.FOUND,
     ok: 'Redirects to the original URL.',
     badRequest: 'Invalid short code.',
     notFound: 'Short URL is unknown or unavailable.',
@@ -65,7 +65,7 @@ export class ShortenerController {
   @ResponseMessage('Short-Url created.')
   @ApiDocs({
     summary: 'Create a short URL',
-    status: 201,
+    status: HttpStatus.CREATED,
     ok: 'Short URL created or existing one returned.',
     badRequest: 'Invalid URL.',
     forbidden: 'URL is blocked by a restriction policy.',

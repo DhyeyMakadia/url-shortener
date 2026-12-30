@@ -15,7 +15,13 @@ import { trim } from '../functions.js';
 import type { SortOrder } from '../types/list-filters.types.js';
 
 export abstract class BaseListQueryDto {
-  @ApiPropertyOptional({ example: 1, default: 1, minimum: 1 })
+  @ApiPropertyOptional({
+    description: 'Page number',
+    type: 'integer',
+    example: 1,
+    default: 1,
+    minimum: 1,
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
@@ -23,6 +29,8 @@ export abstract class BaseListQueryDto {
   page = 1;
 
   @ApiPropertyOptional({
+    description: 'Records per page',
+    type: 'integer',
     example: 20,
     default: 20,
     minimum: 1,
@@ -36,6 +44,7 @@ export abstract class BaseListQueryDto {
   limit = 20;
 
   @ApiPropertyOptional({
+    description: 'Sort direction',
     example: 'desc',
     default: 'desc',
     enum: ['asc', 'desc'],
@@ -70,6 +79,7 @@ export abstract class BaseListQueryDto {
   deleted?: boolean;
 
   @ApiPropertyOptional({
+    format: 'date',
     example: '2026-12-01',
     description: 'Filter records created on or after this date (YYYY-MM-DD).',
   })
@@ -83,6 +93,7 @@ export abstract class BaseListQueryDto {
   createdFrom?: string;
 
   @ApiPropertyOptional({
+    format: 'date',
     example: '2026-12-11',
     description: 'Filter records created on or before this date (YYYY-MM-DD).',
   })

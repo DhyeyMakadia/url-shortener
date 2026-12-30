@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -9,16 +9,20 @@ import {
 } from 'class-validator';
 
 export class BulkUpdateStatusDto {
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: false,
     description: 'Enable or disable the short URL.',
   })
   @IsBoolean()
   isActive!: boolean;
 
-  @ApiPropertyOptional({
-    example: ['id_1', 'id_2'],
-    description: 'List of Ids.',
+  @ApiProperty({
+    description: 'Unique IDs',
+    type: [String],
+    format: 'uuid',
+    minItems: 1,
+    maxItems: 100,
+    uniqueItems: true,
   })
   @IsArray()
   @ArrayMinSize(1)

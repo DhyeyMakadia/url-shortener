@@ -14,6 +14,7 @@ import { IsOptionalNotNull } from '../../../common/validators/is-optional-not-nu
 
 export class UpdateUrlDto {
   @ApiPropertyOptional({
+    description: 'New destination URL (http or https)',
     example: 'https://example.com/updated-destination',
     maxLength: 2048,
   })

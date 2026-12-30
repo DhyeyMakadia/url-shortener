@@ -9,7 +9,7 @@ const SORT_FIELDS = ['createdAt', 'updatedAt', 'expiresAt', 'code'] as const;
 
 export class GetUrlsQueryDto extends ExpiryListQueryDto {
   @ApiPropertyOptional({
-    example: 'createdAt',
+    description: 'Field to sort by',
     default: 'createdAt',
     enum: SORT_FIELDS,
   })
@@ -21,6 +21,7 @@ export class GetUrlsQueryDto extends ExpiryListQueryDto {
   @ApiPropertyOptional({
     example: 'github',
     description: 'Search by short code or original URL.',
+    maxLength: 2048,
   })
   @IsOptional()
   @Transform(trim)

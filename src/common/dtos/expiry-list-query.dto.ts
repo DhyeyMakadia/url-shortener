@@ -25,6 +25,7 @@ export class ExpiryListQueryDto extends BaseListQueryDto {
   expiryStatus?: ExpiryStatus;
 
   @ApiPropertyOptional({
+    format: 'date',
     example: '2026-12-01',
     description: 'Filter records expiring on or after this date (YYYY-MM-DD).',
   })
@@ -38,6 +39,7 @@ export class ExpiryListQueryDto extends BaseListQueryDto {
   expiresFrom?: string;
 
   @ApiPropertyOptional({
+    format: 'date',
     example: '2026-12-31',
     description: 'Filter records expiring on or before this date (YYYY-MM-DD).',
   })

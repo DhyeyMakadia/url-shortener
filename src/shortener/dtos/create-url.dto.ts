@@ -5,6 +5,7 @@ import { trim } from '../../common/functions.js';
 
 export class CreateUrlDto {
   @ApiProperty({
+    description: 'Destination URL to shorten (http or https)',
     example: 'https://example.com/some-long-url',
     maxLength: 2048,
   })

@@ -9,7 +9,7 @@ const SORT_FIELDS = ['createdAt', 'updatedAt', 'name'] as const;
 
 export class GetGroupsQueryDto extends BaseListQueryDto {
   @ApiPropertyOptional({
-    example: 'createdAt',
+    description: 'Field to sort by',
     default: 'createdAt',
     enum: SORT_FIELDS,
   })
@@ -18,6 +18,7 @@ export class GetGroupsQueryDto extends BaseListQueryDto {
   @IsIn(SORT_FIELDS)
   sortBy: GroupSortBy = 'createdAt';
 
+  @ApiPropertyOptional({ description: 'Search term', maxLength: 200 })
   @IsOptional()
   @Transform(trim)
   @IsString()

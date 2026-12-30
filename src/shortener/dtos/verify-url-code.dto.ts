@@ -4,9 +4,11 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class VerifyUrlCodeDto {
   @ApiProperty({
+    description: 'Short URL code',
     example: 'aB12xYz',
     minLength: 7,
     maxLength: 7,
+    pattern: SHORT_CODE_REGEX.source,
   })
   @IsString()
   @IsNotEmpty()

@@ -22,7 +22,6 @@ import type {
   RestrictionSource,
   RestrictionType,
 } from '../../../../url-safety/url-safety.types.js';
-import { IsOptionalNotNull } from '../../../../common/validators/is-optional-not-null.validator.js';
 import { ExpiryListQueryDto } from '../../../../common/dtos/expiry-list-query.dto.js';
 
 const SORT_FIELDS = [
@@ -34,7 +33,7 @@ const SORT_FIELDS = [
 
 export class GetPoliciesQueryDto extends ExpiryListQueryDto {
   @ApiPropertyOptional({
-    example: 'createdAt',
+    description: 'Field to sort by',
     default: 'createdAt',
     enum: SORT_FIELDS,
   })
@@ -43,18 +42,34 @@ export class GetPoliciesQueryDto extends ExpiryListQueryDto {
   @IsIn(SORT_FIELDS)
   sortBy: PolicySortBy = 'createdAt';
 
+  @ApiPropertyOptional({
+    description: 'Filter by restriction type',
+    enum: RESTRICTION_TYPE,
+  })
   @IsOptional()
   @IsEnum(RESTRICTION_TYPE)
   type?: RestrictionType;
 
+  @ApiPropertyOptional({
+    description: 'Filter by restriction category',
+    enum: RESTRICTION_CATEGORY,
+  })
   @IsOptional()
   @IsEnum(RESTRICTION_CATEGORY)
   category?: RestrictionCategory;
 
+  @ApiPropertyOptional({
+    description: 'Filter by restriction action',
+    enum: RESTRICTION_ACTION,
+  })
   @IsOptional()
   @IsEnum(RESTRICTION_ACTION)
   action?: RestrictionAction;
 
+  @ApiPropertyOptional({
+    description: 'Filter by restriction source',
+    enum: RESTRICTION_SOURCE,
+  })
   @IsOptional()
   @IsEnum(RESTRICTION_SOURCE)
   source?: RestrictionSource;
@@ -62,6 +77,7 @@ export class GetPoliciesQueryDto extends ExpiryListQueryDto {
   @ApiPropertyOptional({
     example: 'github.com',
     description: 'Search by value, reason, type, category, action, or source.',
+    maxLength: 200,
   })
   @IsOptional()
   @Transform(trim)
@@ -69,10 +85,16 @@ export class GetPoliciesQueryDto extends ExpiryListQueryDto {
   @MaxLength(200)
   search?: string;
 
+  @ApiPropertyOptional({
+    description: 'Filter by group ID',
+    type: String,
+    format: 'uuid',
+    nullable: true,
+  })
   @Transform(({ value }: { value: unknown }) =>
     value === 'null' ? null : value,
   )
-  @IsOptionalNotNull()
+  @IsOptional()
   @IsUUID()
   groupId?: string | null;
 }

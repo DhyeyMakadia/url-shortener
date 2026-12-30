@@ -22,7 +22,6 @@ import { Cron } from '@nestjs/schedule';
 import { UrlsRepository } from '../urls/urls.repository.js';
 import { isUniqueConstraintViolation } from '../common/utils/database-error.util.js';
 import { UrlSafetyService } from '../url-safety/url-safety.service.js';
-import { ClsService } from 'nestjs-cls';
 import { SharedLock } from '../instance-coordination/lock/shared.lock.js';
 import {
   UnknownCodeException,
@@ -43,7 +42,6 @@ export class ShortenerService {
     private readonly lock: SharedLock,
     private readonly urlsRepository: UrlsRepository,
     private readonly urlSafetyService: UrlSafetyService,
-    private readonly cls: ClsService,
     private readonly urlRedirectCache: UrlRedirectCacheService,
   ) {
     this.baseUrl = configService.getOrThrow<string>('BASE_URL');
@@ -89,40 +87,6 @@ export class ShortenerService {
       (await this.insertUrl(originalUrl));
 
     return formatUrlResponse(data, this.baseUrl);
-  }
-
-  async verify(code: string) {
-    const storedUrl = await this.urlsRepository.findByCode(code);
-
-    if (!storedUrl) {
-      throw new NotFoundException('Short URL not found.');
-    }
-
-    const { isActive, dateDeleted, expiresAt, originalUrl, counter } =
-      storedUrl;
-
-    const keyVersion = Number(storedUrl.keyVersion);
-    const isDeleted = Boolean(dateDeleted);
-
-    const secret = this.getSecretForVersion(keyVersion);
-    const regeneratedCode = encryptCounter(counter, secret);
-    const matches = code === regeneratedCode;
-
-    const now = new Date();
-    const isExpired = expiresAt !== null && expiresAt <= now;
-    const isRedirectable = isActive && !isExpired && !isDeleted;
-
-    return {
-      valid: matches && isRedirectable,
-      isActive,
-      expiresAt,
-      isDeleted,
-      originalUrl,
-      keyVersion,
-      originalCode: code,
-      regeneratedCode,
-      matches,
-    };
   }
 
   private async insertUrl(originalUrl: string) {
@@ -173,7 +137,7 @@ export class ShortenerService {
     }
 
     if (existing.expiresAt && new Date(existing.expiresAt) <= new Date()) {
-      const updated = this.urlsRepository.updateExpiry(
+      const updated = await this.urlsRepository.updateExpiry(
         existing.id,
         this.getExpiryDate(),
       );

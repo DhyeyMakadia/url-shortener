@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Header,
-  HttpCode,
   HttpStatus,
   Param,
   Post,
@@ -14,7 +13,6 @@ import { ShortenerService } from './shortener.service.js';
 import { CreateUrlDto } from './dtos/create-url.dto.js';
 import { VerifyUrlCodeDto } from './dtos/verify-url-code.dto.js';
 import { SkipThrottle } from '@nestjs/throttler';
-import { ApiParam } from '@nestjs/swagger';
 import {
   ResponseMessage,
   SkipResponseWrap,
@@ -24,8 +22,11 @@ import { RestrictionWarning } from '../url-safety/url-safety.types.js';
 import { CLS_KEYS } from '../common/constants.js';
 import type { Response } from 'express';
 import { UnknownCodeInterceptor } from '../common/interceptors/unknown-code.interceptor.js';
+import { ApiTags } from '@nestjs/swagger';
+import { ApiDocs } from '../common/decorators/api-docs.decorator.js';
 
 @Controller()
+@ApiTags('Shortener')
 export class ShortenerController {
   constructor(
     private readonly shortenerService: ShortenerService,
@@ -37,10 +38,14 @@ export class ShortenerController {
   @SkipThrottle()
   @SkipResponseWrap()
   @Header('Cache-Control', 'no-store')
-  @ApiParam({
-    name: 'code',
-    description: 'The 7-character short URL code',
-    example: 'aB12xYz',
+  @ApiDocs({
+    summary: 'Redirect to the original URL',
+    status: 302,
+    ok: 'Redirects to the original URL.',
+    badRequest: 'Invalid short code.',
+    notFound: 'Short URL is unknown or unavailable.',
+    gone: 'Link disabled by a restriction policy.',
+    tooMany: 'Too many invalid requests.',
   })
   async redirect(
     @Param() { code }: VerifyUrlCodeDto,
@@ -57,15 +62,17 @@ export class ShortenerController {
   }
 
   @Post('create')
-  @HttpCode(HttpStatus.CREATED)
   @ResponseMessage('Short-Url created.')
+  @ApiDocs({
+    summary: 'Create a short URL',
+    status: 201,
+    ok: 'Short URL created or existing one returned.',
+    badRequest: 'Invalid URL.',
+    forbidden: 'URL is blocked by a restriction policy.',
+    conflict: 'URL exists but was removed or is inactive.',
+    tooMany: 'Rate limit exceeded.',
+  })
   createShortUrl(@Body() body: CreateUrlDto) {
     return this.shortenerService.create(body.url);
-  }
-
-  @Post('verify')
-  @HttpCode(HttpStatus.OK)
-  verifyUrlCode(@Body() { code }: VerifyUrlCodeDto) {
-    return this.shortenerService.verify(code);
   }
 }

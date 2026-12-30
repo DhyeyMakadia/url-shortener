@@ -30,6 +30,8 @@ interface ApiDocsOptions {
   notFound?: string;
   conflict?: string;
   forbidden?: string;
+  gone?: string;
+  tooMany?: string;
 }
 
 export const ApiDocs = (o: ApiDocsOptions) =>
@@ -41,4 +43,6 @@ export const ApiDocs = (o: ApiDocsOptions) =>
     ...(o.notFound ? [response(404, o.notFound)] : []),
     ...(o.conflict ? [response(409, o.conflict)] : []),
     ...(o.forbidden ? [response(403, o.forbidden)] : []),
+    ...(o.gone ? [response(410, o.gone)] : []),
+    ...(o.tooMany ? [response(429, o.tooMany)] : []),
   );

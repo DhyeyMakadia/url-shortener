@@ -3,8 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -13,12 +11,6 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { PoliciesService } from './policies.service.js';
-import {
-  ApiSecurity,
-  ApiOperation,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
 import { ResponseMessage } from '../../../common/decorators/http-response.decorators.js';
 import { AdminApiKeyGuard } from '../../../common/guards/admin-api-key.guard.js';
 import { CreatePolicyDto } from './dtos/create-policy.dto.js';
@@ -28,84 +20,106 @@ import { BulkPolicyIdsDto } from './dtos/bulk-policy-ids.dto.js';
 import { AssignPoliciesToGroupDto } from './dtos/assign-policies-to-group.dto.js';
 import { RATE_LIMITS } from '../../../common/constants.js';
 import { Throttle } from '@nestjs/throttler';
+import {
+  ApiAdmin,
+  ApiDocs,
+} from '../../../common/decorators/api-docs.decorator.js';
 
 @Controller('admin/restrictions/policies')
-@ApiSecurity('admin-api-key')
 @UseGuards(AdminApiKeyGuard)
 @Throttle({ default: RATE_LIMITS.admin })
+@ApiAdmin('Restriction Policies')
 export class PoliciesController {
   constructor(private readonly policiesService: PoliciesService) {}
 
   @Get('stats')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get Policy statistics' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Returns Policy statistics for the admin dashboard.',
-  })
+  @ApiDocs({ summary: 'Get Policy statistics', ok: 'Policy statistics.' })
   statistics() {
     return this.policiesService.statistics();
   }
 
   @Get()
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Get all Policies with pagination' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Paginated list of Policies records.',
+  @ApiDocs({
+    summary: 'Get all Policies',
+    ok: 'Paginated Policies.',
+    badRequest: 'Invalid query or date range.',
   })
   findAll(@Query() query: GetPoliciesQueryDto) {
     return this.policiesService.findAll(query);
   }
 
   @Get(':id')
-  @HttpCode(HttpStatus.OK)
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the Policy record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Get a Policy (including soft-deleted)',
+    ok: 'The Policy.',
+    id: true,
+    badRequest: 'Invalid ID.',
+    notFound: 'Record not found.',
   })
   findById(@Param('id', ParseUUIDPipe) id: string) {
     return this.policiesService.findById(id);
   }
 
   @Post()
-  @HttpCode(HttpStatus.CREATED)
+  @ResponseMessage('Restriction policy created successfully.')
+  @ApiDocs({
+    summary: 'Create a Policy',
+    ok: 'Policy created.',
+    status: 201,
+    badRequest:
+      'Invalid body, past expiry, or includeSubdomains on non-DOMAIN.',
+    notFound: 'Restriction group not found.',
+  })
   create(@Body() body: CreatePolicyDto) {
     return this.policiesService.create(body);
   }
 
   @Patch('assign-group')
-  updateMany(@Body() body: AssignPoliciesToGroupDto) {
+  @ResponseMessage('Restriction policy group assignment updated successfully.')
+  @ApiDocs({
+    summary: 'Assign or detach Policies from a Group',
+    ok: 'Returns updatedCount.',
+    badRequest: 'Invalid body.',
+    notFound: 'Restriction group not found.',
+  })
+  assignGroup(@Body() body: AssignPoliciesToGroupDto) {
     return this.policiesService.assignGroup(body);
   }
 
   @Patch('restore')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('Restriction policies restored successfully.')
+  @ApiDocs({
+    summary: 'Restore multiple Policies',
+    ok: 'Returns restoredCount.',
+    badRequest: 'Invalid body.',
+  })
   restoreMany(@Body() body: BulkPolicyIdsDto) {
     return this.policiesService.restoreMany(body);
   }
 
   @Patch(':id/restore')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('Restriction policy restored successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the Policy record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Restore a Policy',
+    ok: 'Policy restored.',
+    id: true,
+    badRequest: 'Invalid ID.',
+    notFound: 'Deleted restriction policy not found.',
+    conflict: 'Policy was deleted with its group. Restore the group instead.',
   })
   restore(@Param('id', ParseUUIDPipe) id: string) {
     return this.policiesService.restore(id);
   }
 
   @Patch(':id')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('Restriction policy updated successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the Policy record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Update a Policy',
+    ok: 'Policy updated.',
+    id: true,
+    badRequest:
+      'Invalid ID, body or value for type, past expiry, includeSubdomains on non-DOMAIN, or no fields.',
+    notFound: 'Restriction policy or group not found.',
   })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -115,19 +129,24 @@ export class PoliciesController {
   }
 
   @Delete()
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('Restriction policies deleted successfully.')
+  @ApiDocs({
+    summary: 'Delete multiple Policies',
+    ok: 'Returns deletedCount.',
+    badRequest: 'Invalid body.',
+  })
   deleteMany(@Body() body: BulkPolicyIdsDto) {
     return this.policiesService.deleteMany(body);
   }
 
   @Delete(':id')
-  @HttpCode(HttpStatus.OK)
   @ResponseMessage('Restriction policy deleted successfully.')
-  @ApiParam({
-    name: 'id',
-    description: 'Unique ID of the Policy record.',
-    example: '550e8400-e29b-41d4-a716-446655440000',
+  @ApiDocs({
+    summary: 'Delete a Policy',
+    ok: 'Policy deleted.',
+    id: true,
+    badRequest: 'Invalid ID.',
+    notFound: 'Restriction policy not found.',
   })
   delete(@Param('id', ParseUUIDPipe) id: string) {
     return this.policiesService.delete(id);

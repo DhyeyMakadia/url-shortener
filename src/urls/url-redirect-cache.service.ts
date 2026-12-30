@@ -10,64 +10,39 @@ export interface CachedRedirectUrl {
   dateDeleted: string | null;
 }
 
+type RedirectUrl = {
+  originalUrl: string;
+  isActive: boolean;
+  expiresAt: Date | null;
+  dateDeleted: Date | null;
+};
+
 @Injectable()
 export class UrlRedirectCacheService {
   private readonly logger = new Logger(UrlRedirectCacheService.name);
   private readonly ttlMs: number;
-
-  private isCacheUnavailable = false;
+  private isDown = false;
 
   constructor(
     private readonly cache: SharedCache,
     config: ConfigService,
   ) {
     const ttl = Number(config.get('URL_REDIRECT_CACHE_TTL_SECONDS'));
-
-    this.ttlMs =
-      (Number.isSafeInteger(ttl) && ttl > 0 ? ttl : URL_REDIRECT_CACHE.ttlSec) *
-      1000;
+    const isValidTtl = Number.isSafeInteger(ttl) && ttl > 0;
+    this.ttlMs = (isValidTtl ? ttl : URL_REDIRECT_CACHE.ttlSec) * 1000;
   }
 
   async get(code: string): Promise<CachedRedirectUrl | null> {
-    const key = this.key(code);
-    let value: string | null;
-
-    try {
-      value = await this.cache.get(key);
-      this.cacheAvailable();
-    } catch (error) {
-      this.cacheUnavailable(error);
-      return null;
-    }
-
+    const value = await this.run(() => this.cache.get(this.key(code)));
     if (value === null) return null;
 
-    let parsed: unknown;
+    const url = this.parse(value);
+    if (!url) await this.invalidate(code);
 
-    try {
-      parsed = JSON.parse(value);
-    } catch {
-      await this.delete(key);
-      return null;
-    }
-
-    if (!this.validate(parsed)) {
-      await this.delete(key);
-      return null;
-    }
-
-    return parsed;
+    return url;
   }
 
-  async set(
-    code: string,
-    url: {
-      originalUrl: string;
-      isActive: boolean;
-      expiresAt: Date | null;
-      dateDeleted: Date | null;
-    },
-  ): Promise<void> {
+  async set(code: string, url: RedirectUrl): Promise<void> {
     const value: CachedRedirectUrl = {
       originalUrl: url.originalUrl,
       isActive: url.isActive,
@@ -75,76 +50,58 @@ export class UrlRedirectCacheService {
       dateDeleted: url.dateDeleted?.toISOString() ?? null,
     };
 
-    try {
-      await this.cache.set(this.key(code), JSON.stringify(value), this.ttlMs);
-      this.cacheAvailable();
-    } catch (error) {
-      this.cacheUnavailable(error);
-    }
+    await this.run(() =>
+      this.cache.set(this.key(code), JSON.stringify(value), this.ttlMs),
+    );
   }
 
   async invalidate(code: string): Promise<void> {
-    try {
-      await this.cache.delete(this.key(code));
-      this.cacheAvailable();
-    } catch (error) {
-      this.cacheUnavailable(error);
-    }
+    await this.run(() => this.cache.delete(this.key(code)));
   }
 
   async invalidateAll(codes: string[]): Promise<void> {
     await Promise.all(codes.map((code) => this.invalidate(code)));
   }
 
-  private async delete(key: string): Promise<void> {
+  private async run<T>(operation: () => Promise<T>): Promise<T | null> {
     try {
-      await this.cache.delete(key);
-      this.cacheAvailable();
+      const result = await operation();
+      if (this.isDown) this.logger.log('Redirect cache recovered.');
+      this.isDown = false;
+      return result;
     } catch (error) {
-      this.cacheUnavailable(error);
+      if (!this.isDown) {
+        const reason = error instanceof Error ? error.message : String(error);
+        this.logger.warn(
+          `Redirect cache unavailable; using PostgreSQL. ${reason}`,
+        );
+      }
+      this.isDown = true;
+      return null;
     }
-  }
-
-  private cacheUnavailable(error: unknown): void {
-    if (this.isCacheUnavailable) return;
-
-    this.isCacheUnavailable = true;
-
-    const message = error instanceof Error ? error.message : String(error);
-
-    this.logger.warn(
-      `Redirect cache unavailable; falling back to PostgreSQL. ${message}`,
-    );
-  }
-
-  private cacheAvailable(): void {
-    if (!this.isCacheUnavailable) return;
-
-    this.isCacheUnavailable = false;
-    this.logger.log('Redirect cache connection recovered.');
   }
 
   private key(code: string): string {
     return `${URL_REDIRECT_CACHE.keyPrefix}${code}`;
   }
 
-  private validate(value: unknown): value is CachedRedirectUrl {
-    if (typeof value !== 'object' || value === null) return false;
+  private parse(value: string): CachedRedirectUrl | null {
+    try {
+      const url = JSON.parse(value) as Partial<CachedRedirectUrl> | null;
+      const isDate = (date: unknown) =>
+        date === null ||
+        (typeof date === 'string' && !Number.isNaN(Date.parse(date)));
 
-    const url = value as Record<string, unknown>;
+      const isValid =
+        typeof url?.originalUrl === 'string' &&
+        url.originalUrl !== '' &&
+        typeof url.isActive === 'boolean' &&
+        isDate(url.expiresAt) &&
+        isDate(url.dateDeleted);
 
-    return (
-      typeof url.originalUrl === 'string' &&
-      typeof url.isActive === 'boolean' &&
-      this.isValidDate(url.expiresAt) &&
-      this.isValidDate(url.dateDeleted)
-    );
-  }
-
-  private isValidDate(value: unknown): value is string | null {
-    return (
-      value === null ||
-      (typeof value === 'string' && Number.isFinite(Date.parse(value)))
-    );
+      return isValid ? (url as CachedRedirectUrl) : null;
+    } catch {
+      return null;
+    }
   }
 }

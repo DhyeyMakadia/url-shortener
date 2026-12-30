@@ -89,6 +89,17 @@ export function validateEnvironment(config: Record<string, unknown>) {
     }
   }
 
+  // Validate URL redirect cache TTL (optional, defaults to 300 seconds).
+  if (config.URL_REDIRECT_CACHE_TTL_SECONDS !== undefined) {
+    const ttl = Number(config.URL_REDIRECT_CACHE_TTL_SECONDS);
+
+    if (!Number.isSafeInteger(ttl) || ttl < 1) {
+      throw new Error(
+        'URL_REDIRECT_CACHE_TTL_SECONDS must be a positive integer.',
+      );
+    }
+  }
+
   return config;
 }
 

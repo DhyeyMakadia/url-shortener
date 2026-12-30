@@ -32,6 +32,7 @@ interface ApiDocsOptions {
   forbidden?: string;
   gone?: string;
   tooMany?: string;
+  unavailable?: string;
 }
 
 export const ApiDocs = (o: ApiDocsOptions) =>
@@ -45,4 +46,5 @@ export const ApiDocs = (o: ApiDocsOptions) =>
     ...(o.forbidden ? [response(403, o.forbidden)] : []),
     ...(o.gone ? [response(410, o.gone)] : []),
     ...(o.tooMany ? [response(429, o.tooMany)] : []),
+    ...(o.unavailable ? [response(503, o.unavailable)] : []),
   );

@@ -20,10 +20,7 @@ export class AppService {
         database: 'connected',
       };
     } catch {
-      throw new ServiceUnavailableException({
-        status: 'error',
-        database: 'disconnected',
-      });
+      throw new ServiceUnavailableException('Database is disconnected.');
     }
   }
 }

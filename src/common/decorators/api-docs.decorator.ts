@@ -29,6 +29,7 @@ interface ApiDocsOptions {
   badRequest?: string;
   notFound?: string;
   conflict?: string;
+  forbidden?: string;
 }
 
 export const ApiDocs = (o: ApiDocsOptions) =>
@@ -39,4 +40,5 @@ export const ApiDocs = (o: ApiDocsOptions) =>
     ...(o.badRequest ? [response(400, o.badRequest)] : []),
     ...(o.notFound ? [response(404, o.notFound)] : []),
     ...(o.conflict ? [response(409, o.conflict)] : []),
+    ...(o.forbidden ? [response(403, o.forbidden)] : []),
   );

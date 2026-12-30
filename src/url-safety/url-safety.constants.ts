@@ -42,7 +42,7 @@ export const RESTRICTION_REASON = {
   Policy_Violation: 'POLICY_VIOLATION',
 } as const;
 
-export const RESTRICTION_WARNING_CODE = 'URL_SAFETY_WARNING';
-
-export const RESTRICTION_WARNING_MESSAGE =
-  'This destination may be unsafe. Proceed with caution.';
+export const RESTRICTION_WARNING = {
+  Code: 'URL_SAFETY_WARNING',
+  Message: 'This destination may be unsafe. Proceed with caution.',
+};

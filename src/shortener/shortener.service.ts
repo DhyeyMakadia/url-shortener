@@ -1,7 +1,5 @@
 import {
   ConflictException,
-  ForbiddenException,
-  GoneException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -11,7 +9,6 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { encryptCounter } from '../common/utils/secret-code.util.js';
 import { ConfigService } from '@nestjs/config';
 import {
-  CLS_KEYS,
   DEFAULT_URL_EXPIRY,
   MAX_CODE_GENERATION_ATTEMPTS,
   URL_EXPIRY_CLEANUP_BATCH_SIZE,
@@ -25,14 +22,7 @@ import { Cron } from '@nestjs/schedule';
 import { UrlsRepository } from '../urls/urls.repository.js';
 import { isUniqueConstraintViolation } from '../common/utils/database-error.util.js';
 import { UrlSafetyService } from '../url-safety/url-safety.service.js';
-import {
-  RESTRICTION_ACTION,
-  RESTRICTION_MESSAGES,
-  RESTRICTION_WARNING_CODE,
-  RESTRICTION_WARNING_MESSAGE,
-} from '../url-safety/url-safety.constants.js';
 import { ClsService } from 'nestjs-cls';
-import { RestrictionWarning } from '../url-safety/url-safety.types.js';
 import { SharedLock } from '../instance-coordination/lock/shared.lock.js';
 import {
   UnknownCodeException,
@@ -87,12 +77,12 @@ export class ShortenerService {
       throw new NotFoundException(URL_UNAVAILABLE_MESSAGE);
     }
 
-    this.enforceUrlSafety(url?.originalUrl ?? '', 'REDIRECT');
+    this.urlSafetyService.enforceUrlSafety(url?.originalUrl ?? '', 'REDIRECT');
     return url.originalUrl;
   }
 
   async create(originalUrl: string) {
-    this.enforceUrlSafety(originalUrl, 'SAVE');
+    this.urlSafetyService.enforceUrlSafety(originalUrl, 'SAVE');
 
     const data =
       (await this.checkExisting(originalUrl)) ??
@@ -223,39 +213,6 @@ export class ShortenerService {
   private getExpiryDate(): Date {
     const now = new Date();
     return addDays(now, this.expiryDays);
-  }
-
-  private enforceUrlSafety(url: string, context: 'SAVE' | 'REDIRECT'): void {
-    const evaluation = this.urlSafetyService.evaluate(url);
-    const { action, reason, policy } = evaluation;
-
-    switch (action) {
-      case RESTRICTION_ACTION.Block:
-        throw context === 'REDIRECT'
-          ? new GoneException('This link has been disabled.')
-          : new ForbiddenException(
-              RESTRICTION_MESSAGES[reason ?? 'POLICY_VIOLATION'],
-            );
-
-      case RESTRICTION_ACTION.Warn:
-        if (policy) {
-          const warningObj = {
-            code: RESTRICTION_WARNING_CODE,
-            message: RESTRICTION_WARNING_MESSAGE,
-            category: policy.category,
-          };
-          const warnings =
-            this.cls.get<RestrictionWarning[]>(CLS_KEYS.WARNINGS) ?? [];
-          this.cls.set(CLS_KEYS.WARNINGS, [...warnings, warningObj]);
-        }
-        break;
-
-      case RESTRICTION_ACTION.Flag:
-        this.logger.warn(
-          `Flagged URL ${context === 'REDIRECT' ? 'visited' : 'saved'} (rule ${policy?.id}, ${policy?.category}): ${url}`,
-        );
-        break;
-    }
   }
 
   @Cron('0 0 2 * * *', {

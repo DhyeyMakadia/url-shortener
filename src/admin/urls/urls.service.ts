@@ -17,6 +17,7 @@ import { buildDateRange } from '../../common/utils/date-range.util.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 import { UrlRedirectCacheService } from '../../urls/url-redirect-cache.service.js';
 import { BulkUpdateStatusDto } from './dtos/bulk-update-status.dto.js';
+import { UrlSafetyService } from '../../url-safety/url-safety.service.js';
 
 @Injectable()
 export class UrlsService {
@@ -24,6 +25,7 @@ export class UrlsService {
   constructor(
     private readonly urlsRepository: UrlsRepository,
     private readonly urlRedirectCache: UrlRedirectCacheService,
+    private readonly urlSafetyService: UrlSafetyService,
     configService: ConfigService,
   ) {
     this.baseUrl = configService.getOrThrow<string>('BASE_URL');
@@ -70,6 +72,13 @@ export class UrlsService {
     }
 
     const data = this.buildUpdateData(updates);
+
+    if (
+      data.originalUrl !== undefined &&
+      data.originalUrl !== existing.originalUrl
+    ) {
+      this.urlSafetyService.enforceUrlSafety(data.originalUrl, 'SAVE');
+    }
 
     const updated = await this.urlsRepository
       .updateById(existing.id, data)

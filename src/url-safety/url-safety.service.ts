@@ -1,8 +1,14 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  ForbiddenException,
+  GoneException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Interval } from '@nestjs/schedule';
 import { randomUUID } from 'node:crypto';
-import { URL_SAFETY_CACHE } from '../common/constants.js';
+import { CLS_KEYS, URL_SAFETY_CACHE } from '../common/constants.js';
 import { sleep } from '../common/functions.js';
 import { SharedCache } from '../instance-coordination/cache/shared.cache.js';
 import { getDefaultRestrictionRules } from './default-restriction-rules.constants.js';
@@ -12,10 +18,16 @@ import {
   compileRestrictionRules,
   evaluateRestrictionRules,
 } from './restriction.evaluator.js';
-import { RestrictionRule } from './url-safety.types.js';
+import { RestrictionRule, RestrictionWarning } from './url-safety.types.js';
 import { inspect } from 'node:util';
 import { SharedPubSub } from '../instance-coordination/pub-sub/shared.pub-sub.js';
 import { SharedLock } from '../instance-coordination/lock/shared.lock.js';
+import {
+  RESTRICTION_ACTION,
+  RESTRICTION_MESSAGES,
+  RESTRICTION_WARNING,
+} from './url-safety.constants.js';
+import { ClsService } from 'nestjs-cls';
 
 const LOCK_ATTEMPTS = 20;
 const LOCK_RETRY_DELAY_MS = 250;
@@ -41,6 +53,7 @@ export class UrlSafetyService implements OnModuleInit {
     private readonly cache: SharedCache,
     private readonly pubSub: SharedPubSub,
     private readonly lock: SharedLock,
+    private readonly cls: ClsService,
     config: ConfigService,
   ) {
     this.defaults = getDefaultRestrictionRules(config.getOrThrow('BASE_URL'));
@@ -66,6 +79,39 @@ export class UrlSafetyService implements OnModuleInit {
   async invalidate(): Promise<void> {
     this.localChanges++;
     await this.sync();
+  }
+
+  enforceUrlSafety(url: string, context: 'SAVE' | 'REDIRECT'): void {
+    const evaluation = this.evaluate(url);
+    const { action, reason, policy } = evaluation;
+
+    switch (action) {
+      case RESTRICTION_ACTION.Block:
+        throw context === 'REDIRECT'
+          ? new GoneException('This link has been disabled.')
+          : new ForbiddenException(
+              RESTRICTION_MESSAGES[reason ?? 'POLICY_VIOLATION'],
+            );
+
+      case RESTRICTION_ACTION.Warn:
+        if (policy) {
+          const warningObj = {
+            code: RESTRICTION_WARNING.Code,
+            message: RESTRICTION_WARNING.Message,
+            category: policy.category,
+          };
+          const warnings =
+            this.cls.get<RestrictionWarning[]>(CLS_KEYS.WARNINGS) ?? [];
+          this.cls.set(CLS_KEYS.WARNINGS, [...warnings, warningObj]);
+        }
+        break;
+
+      case RESTRICTION_ACTION.Flag:
+        this.logger.warn(
+          `Flagged URL ${context === 'REDIRECT' ? 'visited' : 'saved'} (rule ${policy?.id}, ${policy?.category}): ${url}`,
+        );
+        break;
+    }
   }
 
   @Interval(URL_SAFETY_CACHE.pollIntervalMs)

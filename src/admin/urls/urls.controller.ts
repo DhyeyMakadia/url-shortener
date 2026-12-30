@@ -102,6 +102,7 @@ export class UrlsController {
     badRequest: 'Invalid ID or body, past expiry, or no fields.',
     notFound: 'Record not found.',
     conflict: 'Another URL record already uses this destination.',
+    forbidden: 'Destination URL is blocked by a restriction policy.',
   })
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: UpdateUrlDto) {
     return this.urlsService.update(id, body);

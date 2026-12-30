@@ -16,6 +16,7 @@ import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { buildDateRange } from '../../common/utils/date-range.util.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 import { UrlRedirectCacheService } from '../../urls/url-redirect-cache.service.js';
+import { BulkUpdateStatusDto } from './dtos/bulk-update-status.dto.js';
 
 @Injectable()
 export class UrlsService {
@@ -88,6 +89,15 @@ export class UrlsService {
     await this.urlRedirectCache.invalidate(existing.code);
 
     return updated;
+  }
+
+  async updateStatus({ ids, isActive }: BulkUpdateStatusDto) {
+    const codes = await this.urlsRepository.findCodesByIds(ids);
+
+    const updatedCount = await this.urlsRepository.updateStatus(ids, isActive);
+
+    await this.urlRedirectCache.invalidateAll(codes);
+    return { updatedCount };
   }
 
   async delete(id: string) {

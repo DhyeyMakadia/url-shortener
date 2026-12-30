@@ -25,6 +25,7 @@ import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 import { Throttle } from '@nestjs/throttler';
 import { RATE_LIMITS } from '../../common/constants.js';
+import { BulkUpdateStatusDto } from './dtos/bulk-update-status.dto.js';
 
 @Controller({ path: 'admin/urls' })
 @ApiSecurity('admin-api-key')
@@ -65,6 +66,13 @@ export class UrlsController {
   })
   findById(@Param('id', ParseUUIDPipe) id: string) {
     return this.urlsService.findById(id);
+  }
+
+  @Patch('status')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('URLs status updated successfully.')
+  updateStatus(@Body() body: BulkUpdateStatusDto) {
+    return this.urlsService.updateStatus(body);
   }
 
   @Patch('restore')

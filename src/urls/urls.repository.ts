@@ -157,6 +157,12 @@ export class UrlsRepository {
     });
   }
 
+  updateStatus(ids: string[], isActive: boolean) {
+    return this.prisma.db.orm.public.Urls.where((q) => q.id.in(ids))
+      .where({ dateDeleted: null })
+      .updateAndCount({ isActive });
+  }
+
   deleteById(id: string, deletedAt: Date) {
     return this.prisma.db.orm.public.Urls.where({
       id,

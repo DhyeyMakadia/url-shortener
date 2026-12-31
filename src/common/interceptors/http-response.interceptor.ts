@@ -1,14 +1,12 @@
 import {
   CallHandler,
   ExecutionContext,
-  HttpStatus,
   Injectable,
   NestInterceptor,
   StreamableFile,
 } from '@nestjs/common';
-import { HTTP_CODE_METADATA } from '@nestjs/common/constants.js';
+import type { Response } from 'express';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
 import { map, type Observable } from 'rxjs';
 import {
   RESPONSE_MESSAGE,
@@ -36,21 +34,20 @@ export class HttpResponseInterceptor implements NestInterceptor {
       return next.handle();
     }
 
-    const request = context.switchToHttp().getRequest<Request>();
+    const response = context.switchToHttp().getResponse<Response>();
+
     const message =
       this.reflector.getAllAndOverride<string>(RESPONSE_MESSAGE, targets) ??
       'Success';
-    const statusCode =
-      this.reflector.get<number>(HTTP_CODE_METADATA, context.getHandler()) ??
-      (request.method === 'POST' ? HttpStatus.CREATED : HttpStatus.OK);
 
     return next.handle().pipe(
       map((data: unknown) => {
         const warnings = this.cls.get<RestrictionWarning[]>(CLS_KEYS.WARNINGS);
+
         return data instanceof StreamableFile
           ? data
           : {
-              statusCode,
+              statusCode: response.statusCode,
               message,
               data: data ?? null,
               ...(warnings?.length ? { warnings } : {}),

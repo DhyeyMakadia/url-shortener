@@ -1,4 +1,6 @@
-import { findUrlMatches } from './url.matcher.js';
+import { describe, expect, it } from '@jest/globals';
+import type { RestrictionRule } from '../url-safety.types.js';
+import { findUrlMatches, urlPolicyMatcher } from './url.matcher.js';
 import {
   toUrlPrefixPolicy,
   type UrlPolicyEntry,
@@ -15,6 +17,19 @@ const matchesUrl = (
   entries: UrlPolicyEntry<string>[],
 ): boolean => findUrlMatches(submitted, entries).length > 0;
 
+const urlRule = (value: string): RestrictionRule => ({
+  id: value,
+  type: 'URL',
+  value,
+  category: 'MALWARE',
+  action: 'BLOCK',
+  source: 'MANUAL',
+  priority: 100,
+  includeSubdomains: false,
+  expiresAt: null,
+  groupId: null,
+});
+
 describe('findUrlMatches', () => {
   it('returns every policy for the same page', () => {
     const plain = 'https://example.com/page';
@@ -27,6 +42,30 @@ describe('findUrlMatches', () => {
         policies(plain, withQuery, otherQuery),
       ),
     ).toEqual([plain, withQuery]);
+  });
+});
+
+describe('urlPolicyMatcher', () => {
+  const rule = urlRule('https://example.com/page');
+  const matcher = urlPolicyMatcher([rule]);
+
+  it('returns the matching rules', () => {
+    expect(matcher.find('https://www.example.com/page/')).toEqual([rule]);
+    expect(matcher.invalid).toEqual([]);
+  });
+
+  it.each([
+    ['subpage', 'https://example.com/page/child'],
+    ['unknown host', 'https://other.com/page'],
+    ['invalid URL', 'not-a-url'],
+  ])('returns no matches for %s', (_case, url) => {
+    expect(matcher.find(url)).toEqual([]);
+  });
+
+  it('reports invalid values', () => {
+    const bad = urlRule('not-a-url');
+
+    expect(urlPolicyMatcher([bad, rule]).invalid).toEqual([bad]);
   });
 });
 

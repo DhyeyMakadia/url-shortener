@@ -1,7 +1,9 @@
+import { describe, expect, it } from '@jest/globals';
 import type { RestrictionRule } from './url-safety.types.js';
 import {
   compileRestrictionRules,
   evaluateRestrictionRules,
+  isValidRuleValue,
 } from './restriction.evaluator.js';
 
 const NOW = new Date('2026-12-14T12:00:00Z');
@@ -32,6 +34,28 @@ const evaluateWith = (url: string, rules: RestrictionRule[], now = NOW) =>
 const winnerId = (url: string, rules: RestrictionRule[], now = NOW) =>
   evaluateWith(url, rules, now).policy?.id ?? null;
 
+describe('isValidRuleValue', () => {
+  it.each([
+    ['DOMAIN', 'evil.com'],
+    ['IP', '10.0.0.0/8'],
+    ['RESOURCE', 'https://github.com/owner/repo'],
+    ['URL', 'https://example.com/page'],
+    ['URL_PREFIX', 'https://example.com/section'],
+  ] as const)('accepts %s value %s', (type, value) => {
+    expect(isValidRuleValue(type, value)).toBe(true);
+  });
+
+  it.each([
+    ['DOMAIN', '1.2.3.4'],
+    ['IP', '10.0.0.0/33'],
+    ['RESOURCE', 'https://example.com/x'],
+    ['URL', 'not-a-url'],
+    ['URL_PREFIX', 'ftp://example.com/x'],
+  ] as const)('rejects %s value %s', (type, value) => {
+    expect(isValidRuleValue(type, value)).toBe(false);
+  });
+});
+
 describe('compileRestrictionRules', () => {
   it('reports unparsable values, bad priorities and unknown types instead of throwing', () => {
     const bad = [
@@ -56,6 +80,15 @@ describe('compileRestrictionRules', () => {
     expect(
       evaluateRestrictionRules('https://ok.com/', compiled, NOW).policy?.id,
     ).toBe('ok');
+  });
+
+  it.each([1, 1000])('accepts boundary priority %s', (priority) => {
+    const compiled = compileRestrictionRules(
+      [rule('edge', 'DOMAIN', 'edge.com', { priority })],
+      NOW,
+    );
+
+    expect(compiled.invalid).toEqual([]);
   });
 
   it('leaves out rules that have already expired, without reporting them', () => {
@@ -236,18 +269,17 @@ describe('evaluateRestrictionRules', () => {
     });
 
     it('breaks a tie on action and priority with the narrower rule', () => {
+      const url = 'https://github.com/owner/repo';
       const rules = [
-        rule('domain', 'DOMAIN', 'evil.com'),
-        rule('prefix', 'URL_PREFIX', 'https://evil.com/a'),
-        rule(
-          'resource',
-          'RESOURCE',
-          `https://drive.google.com/file/d/${DRIVE_ID}/view`,
-        ),
-        rule('page', 'URL', 'https://evil.com/a'),
+        rule('domain', 'DOMAIN', 'github.com'),
+        rule('prefix', 'URL_PREFIX', url),
+        rule('resource', 'RESOURCE', url),
+        rule('page', 'URL', url),
       ];
 
-      expect(winnerId('https://evil.com/a', rules)).toBe('page');
+      expect(evaluateWith(url, rules).matches.map((match) => match.id)).toEqual(
+        ['page', 'resource', 'prefix', 'domain'],
+      );
     });
 
     it('is deterministic on a full tie', () => {

@@ -1,5 +1,8 @@
+import { describe, expect, it } from '@jest/globals';
+import type { RestrictionRule } from '../url-safety.types.js';
 import {
   findIpMatches,
+  ipPolicyMatcher,
   toIpPolicy,
   toIpPolicyEntry,
   type IpPolicyEntry,
@@ -16,6 +19,19 @@ const matchesIp = (
   entries: IpPolicyEntry<string>[],
 ): boolean => findIpMatches(submitted, entries).length > 0;
 
+const ipRule = (value: string): RestrictionRule => ({
+  id: value,
+  type: 'IP',
+  value,
+  category: 'MALWARE',
+  action: 'BLOCK',
+  source: 'MANUAL',
+  priority: 100,
+  includeSubdomains: false,
+  expiresAt: null,
+  groupId: null,
+});
+
 describe('toIpPolicy', () => {
   it.each([
     ['192.168.1.10', { address: '192.168.1.10', prefix: 32, family: 'ipv4' }],
@@ -24,6 +40,7 @@ describe('toIpPolicy', () => {
       { address: '192.168.1.0', prefix: 24, family: 'ipv4' },
     ],
     ['0.0.0.0/0', { address: '0.0.0.0', prefix: 0, family: 'ipv4' }],
+    ['::/0', { address: '::', prefix: 0, family: 'ipv6' }],
     [
       '2001:0DB8:0000:0000:0000:0000:0000:0001',
       { address: '2001:db8::1', prefix: 128, family: 'ipv6' },
@@ -63,6 +80,24 @@ describe('findIpMatches', () => {
         list('10.0.0.0/8', '10.1.0.0/16', '10.1.2.3', '10.2.0.0/16'),
       ),
     ).toEqual(['10.0.0.0/8', '10.1.0.0/16', '10.1.2.3']);
+  });
+});
+
+describe('ipPolicyMatcher', () => {
+  it('returns the matching rules', () => {
+    const rule = ipRule('10.0.0.0/8');
+    const matcher = ipPolicyMatcher([rule, ipRule('192.168.1.1')]);
+
+    expect(matcher.find('http://10.1.2.3/')).toEqual([rule]);
+    expect(matcher.invalid).toEqual([]);
+  });
+
+  it('reports invalid values', () => {
+    const host = ipRule('example.com');
+    const prefix = ipRule('10.0.0.0/33');
+    const matcher = ipPolicyMatcher([host, prefix, ipRule('10.0.0.1')]);
+
+    expect(matcher.invalid).toEqual([host, prefix]);
   });
 });
 

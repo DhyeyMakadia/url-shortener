@@ -1,6 +1,10 @@
+import { describe, expect, it } from '@jest/globals';
+import type { RestrictionRule } from '../url-safety.types.js';
 import {
   findUrlPrefixMatches,
+  groupUrlRulesByHost,
   toUrlPrefixPolicy,
+  urlPrefixPolicyMatcher,
   type UrlPolicyEntry,
 } from './url-prefix.matcher.js';
 
@@ -14,6 +18,19 @@ const matchesUrlPrefix = (
   submitted: string,
   entries: UrlPolicyEntry<string>[],
 ): boolean => findUrlPrefixMatches(submitted, entries).length > 0;
+
+const prefixRule = (value: string): RestrictionRule => ({
+  id: value,
+  type: 'URL_PREFIX',
+  value,
+  category: 'MALWARE',
+  action: 'BLOCK',
+  source: 'MANUAL',
+  priority: 100,
+  includeSubdomains: false,
+  expiresAt: null,
+  groupId: null,
+});
 
 describe('toUrlPrefixPolicy', () => {
   it('parses host, path segments and query', () => {
@@ -52,6 +69,46 @@ describe('findUrlPrefixMatches', () => {
         policies(root, section, deeper, sibling),
       ),
     ).toEqual([root, section, deeper]);
+  });
+});
+
+describe('groupUrlRulesByHost', () => {
+  it('groups rules by normalized host and reports invalid ones', () => {
+    const first = prefixRule('https://www.Example.com/a');
+    const second = prefixRule('http://example.com./b');
+    const other = prefixRule('https://other.com/');
+    const bad = prefixRule('not-a-url');
+
+    const { byHost, invalid } = groupUrlRulesByHost([
+      first,
+      second,
+      other,
+      bad,
+    ]);
+
+    expect([...byHost.keys()]).toEqual(['example.com', 'other.com']);
+    expect(byHost.get('example.com')?.map((entry) => entry.value)).toEqual([
+      first,
+      second,
+    ]);
+    expect(invalid).toEqual([bad]);
+  });
+});
+
+describe('urlPrefixPolicyMatcher', () => {
+  const rule = prefixRule('https://example.com/blocked');
+  const matcher = urlPrefixPolicyMatcher([rule]);
+
+  it('returns the matching rules', () => {
+    expect(matcher.find('https://www.example.com/blocked/x')).toEqual([rule]);
+    expect(matcher.invalid).toEqual([]);
+  });
+
+  it.each([
+    ['unknown host', 'https://other.com/blocked'],
+    ['invalid URL', 'not-a-url'],
+  ])('returns no matches for %s', (_case, url) => {
+    expect(matcher.find(url)).toEqual([]);
   });
 });
 

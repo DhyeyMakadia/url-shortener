@@ -1,4 +1,7 @@
+import { describe, expect, it } from '@jest/globals';
+import type { RestrictionRule } from '../url-safety.types.js';
 import {
+  domainPolicyMatcher,
   findDomainMatches,
   normalizeDomain,
   toDomainPolicySet as buildDomainPolicySet,
@@ -16,6 +19,22 @@ const matchesDomain = (
   submitted: string,
   policies: DomainPolicySet<string>,
 ): boolean => findDomainMatches(submitted, policies).length > 0;
+
+const domainRule = (
+  value: string,
+  includeSubdomains = true,
+): RestrictionRule => ({
+  id: value,
+  type: 'DOMAIN',
+  value,
+  category: 'PHISHING',
+  action: 'BLOCK',
+  source: 'MANUAL',
+  priority: 100,
+  includeSubdomains,
+  expiresAt: null,
+  groupId: null,
+});
 
 describe('normalizeDomain', () => {
   it.each([
@@ -48,6 +67,18 @@ describe('normalizeDomain', () => {
   });
 });
 
+describe('toDomainPolicySet', () => {
+  it('splits policies by includeSubdomains', () => {
+    const policies = toDomainPolicySet([
+      { domain: 'exact.com', includeSubdomains: false },
+      { domain: 'wide.com' },
+    ]);
+
+    expect([...policies.exact.keys()]).toEqual(['exact.com']);
+    expect([...policies.withSubdomains.keys()]).toEqual(['wide.com']);
+  });
+});
+
 describe('findDomainMatches', () => {
   it('returns every policy covering the host, exact first, then nearest parent', () => {
     const policies = toDomainPolicySet([
@@ -74,6 +105,32 @@ describe('findDomainMatches', () => {
       'first',
       'second',
     ]);
+  });
+});
+
+describe('domainPolicyMatcher', () => {
+  it('returns the matching rules', () => {
+    const rule = domainRule('evil.com');
+    const matcher = domainPolicyMatcher([rule, domainRule('other.com')]);
+
+    expect(matcher.find('https://a.evil.com/')).toEqual([rule]);
+    expect(matcher.invalid).toEqual([]);
+  });
+
+  it('respects includeSubdomains: false', () => {
+    const rule = domainRule('evil.com', false);
+    const matcher = domainPolicyMatcher([rule]);
+
+    expect(matcher.find('https://evil.com/')).toEqual([rule]);
+    expect(matcher.find('https://a.evil.com/')).toEqual([]);
+  });
+
+  it('reports invalid and IP values', () => {
+    const empty = domainRule('');
+    const ip = domainRule('1.2.3.4');
+    const matcher = domainPolicyMatcher([empty, ip, domainRule('evil.com')]);
+
+    expect(matcher.invalid).toEqual([empty, ip]);
   });
 });
 

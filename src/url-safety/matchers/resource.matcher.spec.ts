@@ -1,6 +1,9 @@
+import { describe, expect, it } from '@jest/globals';
+import type { RestrictionRule } from '../url-safety.types.js';
 import {
   findResourceMatches,
   getResourceKeys,
+  resourcePolicyMatcher,
   toPolicyKey,
 } from './resource.matcher.js';
 
@@ -21,6 +24,19 @@ const matchesResource = (
   submitted: string,
   policies: Map<string, string[]>,
 ): boolean => findResourceMatches(submitted, policies).length > 0;
+
+const resourceRule = (value: string): RestrictionRule => ({
+  id: value,
+  type: 'RESOURCE',
+  value,
+  category: 'MALWARE',
+  action: 'BLOCK',
+  source: 'MANUAL',
+  priority: 100,
+  includeSubdomains: false,
+  expiresAt: null,
+  groupId: null,
+});
 
 describe('getResourceKeys', () => {
   describe('GitHub', () => {
@@ -47,6 +63,7 @@ describe('getResourceKeys', () => {
       ],
       ['https://github.com/owner', ['github:owner']],
       ['https://github.com/orgs/Some-Org/repositories', ['github:some-org']],
+      ['https://github.com/orgs', []],
       ['https://github.com/settings/profile', []],
       ['https://github.com/', []],
     ])('%s', (url, expected) => {
@@ -174,6 +191,34 @@ describe('findResourceMatches', () => {
         policyKeys(viaView, viaOpen),
       ),
     ).toEqual([viaView, viaOpen]);
+  });
+});
+
+describe('resourcePolicyMatcher', () => {
+  it('returns every matching rule, including those sharing a key', () => {
+    const owner = resourceRule('https://github.com/owner');
+    const repo = resourceRule('https://github.com/owner/repository');
+    const sameRepo = resourceRule('https://github.com/Owner/Repository.git');
+    const matcher = resourcePolicyMatcher([owner, repo, sameRepo]);
+
+    expect(matcher.find('https://github.com/owner/repository')).toEqual([
+      owner,
+      repo,
+      sameRepo,
+    ]);
+    expect(matcher.invalid).toEqual([]);
+  });
+
+  it('reports unsupported values', () => {
+    const provider = resourceRule('https://example.com/resource/123');
+    const text = resourceRule('not-a-url');
+    const matcher = resourcePolicyMatcher([
+      provider,
+      text,
+      resourceRule('https://github.com/owner'),
+    ]);
+
+    expect(matcher.invalid).toEqual([provider, text]);
   });
 });
 

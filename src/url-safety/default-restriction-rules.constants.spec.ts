@@ -1,3 +1,4 @@
+import { describe, expect, it } from '@jest/globals';
 import type { RestrictionRule } from './url-safety.types.js';
 import { getDefaultRestrictionRules } from './default-restriction-rules.constants.js';
 import {
@@ -53,11 +54,22 @@ describe('getDefaultRestrictionRules', () => {
       ],
       ['carrier-grade NAT', 'http://100.64.0.1/'],
       ['unspecified', 'http://0.0.0.0/'],
+      ['IETF protocol assignments', 'http://192.0.0.1/'],
+      ['TEST-NET-1', 'http://192.0.2.1/'],
+      ['6to4 relay anycast', 'http://192.88.99.1/'],
+      ['benchmarking', 'http://198.19.255.1/'],
+      ['TEST-NET-2', 'http://198.51.100.1/'],
+      ['TEST-NET-3', 'http://203.0.113.1/'],
+      ['reserved', 'http://240.0.0.1/'],
       ['broadcast', 'http://255.255.255.255/'],
       ['multicast', 'http://224.0.0.1/'],
+      ['IPv6 unspecified', 'http://[::]/'],
       ['IPv6 loopback', 'http://[::1]/'],
+      ['IPv6 discard-only', 'http://[100::1]/'],
+      ['IPv6 documentation', 'http://[2001:db8::1]/'],
       ['IPv6 unique local', 'http://[fd12:3456::1]/'],
       ['IPv6 link-local', 'http://[fe80::1]/'],
+      ['IPv6 multicast', 'http://[ff02::1]/'],
       ['IPv4-mapped private', 'http://[::ffff:192.168.1.1]/'],
     ])('blocks %s', (_case, url) => {
       expectSystemBlock(url, 'IP');
@@ -66,6 +78,8 @@ describe('getDefaultRestrictionRules', () => {
     it.each([
       ['http://8.8.8.8/'],
       ['http://1.1.1.1/'],
+      ['http://100.128.0.1/'],
+      ['http://172.15.255.255/'],
       ['http://172.32.0.1/'],
       ['http://[2606:4700:4700::1111]/'],
     ])('allows public address %s', (url) => {
@@ -81,6 +95,8 @@ describe('getDefaultRestrictionRules', () => {
       ['http://service.internal/'],
       ['http://router.home.arpa/'],
       ['http://anything.test/'],
+      ['http://app.example/'],
+      ['http://nothing.invalid/'],
     ])('blocks %s', (url) => {
       expectSystemBlock(url, 'DOMAIN');
     });
@@ -123,8 +139,19 @@ describe('getDefaultRestrictionRules', () => {
       expect(result.policy?.id).toBe('system:ip:198.51.99.10');
     });
 
+    it('strips brackets from an IPv6 base URL', () => {
+      const rules = getDefaultRestrictionRules('http://[2606:4700::1]:3000');
+
+      expect(rules.at(-1)).toMatchObject({
+        type: 'IP',
+        value: '2606:4700::1',
+      });
+    });
+
     it('throws for an invalid base URL', () => {
-      expect(() => getDefaultRestrictionRules('not a url')).toThrow();
+      expect(() => getDefaultRestrictionRules('not a url')).toThrow(
+        'Invalid short URL base URL',
+      );
     });
   });
 

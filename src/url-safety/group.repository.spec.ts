@@ -185,7 +185,7 @@ describe('GroupRepository', () => {
       await expect(repository.delete('g1', NOW)).resolves.toEqual({ id: 'g1' });
       expect(wheres(policies)).toEqual([{ groupId: 'g1', dateDeleted: null }]);
       expect(policies.calls.at(-1)).toEqual([
-        'update',
+        'updateAndCount',
         { dateDeleted: NOW, deletedByGroup: true },
       ]);
     });
@@ -199,7 +199,7 @@ describe('GroupRepository', () => {
         ['dateDeleted', 'isNotNull'],
       ]);
       expect(policies.calls.at(-1)).toEqual([
-        'update',
+        'updateAndCount',
         { dateDeleted: null, deletedByGroup: false },
       ]);
     });

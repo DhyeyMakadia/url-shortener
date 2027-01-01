@@ -15,11 +15,11 @@
     "start:prod": "node dist/src/main.js",
     "start:prod:build": "npm run build && npm run start:prod",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
-    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage",
-    "test:debug": "node --experimental-vm-modules --inspect-brk ./node_modules/jest/bin/jest.js --runInBand",
-    "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --selectProjects unit",
+    "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch --selectProjects unit",
+    "test:cov": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --coverage --runInBand",
+    "test:debug": "node --experimental-vm-modules --inspect-brk ./node_modules/jest/bin/jest.js --runInBand --selectProjects unit",
+    "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --selectProjects e2e",
     "contract:emit": "prisma contract emit"
   },
   "dependencies": {
@@ -73,31 +73,57 @@
     "typescript-eslint": "^8.20.0"
   },
   "jest": {
-    "moduleFileExtensions": [
-      "js",
-      "json",
-      "ts"
-    ],
-    "rootDir": "src",
-    "testRegex": ".*\\.spec\\.ts$",
-    "extensionsToTreatAsEsm": [
-      ".ts"
-    ],
-    "transform": {
-      "^.+\\.tsx?$": [
-        "ts-jest",
-        {
-          "useESM": true
-        }
-      ]
-    },
-    "moduleNameMapper": {
-      "^(\\.{1,2}/.*)\\.js$": "$1"
-    },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "src/**/*.ts",
+      "!src/**/*.spec.ts",
+      "!src/main.ts"
     ],
-    "coverageDirectory": "../coverage",
-    "testEnvironment": "node"
+    "coverageDirectory": "coverage",
+    "projects": [
+      {
+        "displayName": "unit",
+        "rootDir": ".",
+        "testEnvironment": "node",
+        "testMatch": [
+          "<rootDir>/src/**/*.spec.ts"
+        ],
+        "extensionsToTreatAsEsm": [
+          ".ts"
+        ],
+        "transform": {
+          "^.+\\.tsx?$": [
+            "ts-jest",
+            {
+              "useESM": true
+            }
+          ]
+        },
+        "moduleNameMapper": {
+          "^(\\.{1,2}/.*)\\.js$": "$1"
+        }
+      },
+      {
+        "displayName": "e2e",
+        "rootDir": ".",
+        "testEnvironment": "node",
+        "testMatch": [
+          "<rootDir>/test/**/*.e2e-spec.ts"
+        ],
+        "extensionsToTreatAsEsm": [
+          ".ts"
+        ],
+        "transform": {
+          "^.+\\.tsx?$": [
+            "ts-jest",
+            {
+              "useESM": true
+            }
+          ]
+        },
+        "moduleNameMapper": {
+          "^(\\.{1,2}/.*)\\.js$": "$1"
+        }
+      }
+    ]
   }
 }

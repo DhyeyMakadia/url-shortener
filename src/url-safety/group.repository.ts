@@ -66,7 +66,7 @@ export class GroupRepository {
       await tx.orm.public.RestrictionPolicies.where({
         groupId: id,
         dateDeleted: null,
-      }).update({
+      }).updateAndCount({
         dateDeleted: deletedAt,
         deletedByGroup: true,
       });
@@ -129,7 +129,7 @@ export class GroupRepository {
         deletedByGroup: true,
       })
         .where((policy) => policy.dateDeleted.isNotNull())
-        .update({
+        .updateAndCount({
           dateDeleted: null,
           deletedByGroup: false,
         });

@@ -7,6 +7,7 @@ import {
 import { PoliciesService } from './policies.service.js';
 import { CreatePolicyDto } from './dtos/create-policy.dto.js';
 import { GetPoliciesQueryDto } from './dtos/get-policies-query.dto.js';
+import { plainToInstance } from 'class-transformer';
 
 const PAST = '2000-01-01T00:00:00.000Z';
 const FUTURE = '2999-01-01T00:00:00.000Z';
@@ -329,6 +330,41 @@ describe('PoliciesService', () => {
         service.assignGroup({ ids: ['p1'], groupId: 'g1' }),
       ).rejects.toThrow(NotFoundException);
       expect(policies.assignGroup).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('policy DTO transforms', () => {
+    it.each([
+      [
+        [' Sale ', 'sale', 5],
+        ['sale', 5],
+      ],
+      ['sale', 'sale'],
+    ])('should transform tags %j', (tags, expected) => {
+      expect(plainToInstance(CreatePolicyDto, { tags }).tags).toEqual(expected);
+    });
+
+    it.each([
+      ['null', null],
+      ['g1', 'g1'],
+    ])('should transform groupId %s', (groupId, expected) => {
+      expect(plainToInstance(GetPoliciesQueryDto, { groupId }).groupId).toBe(
+        expected,
+      );
+    });
+
+    it('should convert page to a number', () => {
+      expect(plainToInstance(GetPoliciesQueryDto, { page: '2' }).page).toBe(2);
+    });
+
+    it.each([
+      ['true', true],
+      ['false', false],
+      ['yes', 'yes'],
+    ])('should transform deleted=%s', (deleted, expected) => {
+      expect(plainToInstance(GetPoliciesQueryDto, { deleted }).deleted).toBe(
+        expected,
+      );
     });
   });
 });

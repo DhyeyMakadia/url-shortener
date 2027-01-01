@@ -1,31 +1,26 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import request from 'supertest';
-import { AppModule } from '../src/app.module.js';
-import { afterEach, beforeEach, describe, it } from '@jest/globals';
-import { configureApp } from '../src/configure-app.js';
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import request from 'supertest';
+import { createTestApp } from './utils/create-test-app.js';
 
-describe('AppController (e2e)', () => {
+describe('Health (e2e)', () => {
   let app: NestExpressApplication;
 
-  beforeEach(async () => {
-    const moduleFixture: TestingModule = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-
-    app = moduleFixture.createNestApplication();
-    configureApp(app);
-    await app.init();
+  beforeAll(async () => {
+    app = await createTestApp();
   });
 
-  it('/ (GET)', () => {
-    return request(app.getHttpServer())
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('should report a connected database', async () => {
+    const res = await request(app.getHttpServer())
       .get('/api/app/health')
-      .expect(200)
-      .expect('{"status":"ok","database":"connected"}');
-  });
+      .expect(200);
 
-  afterEach(async () => {
-    await app.close();
+    expect(res.body).toMatchObject({
+      data: { status: 'ok', database: 'connected' },
+    });
   });
 });

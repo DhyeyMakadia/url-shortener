@@ -22,6 +22,7 @@ describe('GroupsService', () => {
     findById: mockFn(),
     create: mockFn(),
     update: mockFn(),
+    updateStatus: mockFn(),
     delete: mockFn(),
     deleteMany: mockFn(),
     restore: mockFn(),
@@ -152,6 +153,22 @@ describe('GroupsService', () => {
         ConflictException,
       );
     });
+  });
+
+  describe('updateStatus', () => {
+    it.each([true, false])(
+      'should update status to %s and invalidate',
+      async (isActive) => {
+        repository.updateStatus.mockResolvedValue(2);
+        const ids = ['g1', 'g2'];
+
+        await expect(service.updateStatus({ ids, isActive })).resolves.toEqual({
+          updatedCount: 2,
+        });
+        expect(repository.updateStatus).toHaveBeenCalledWith(ids, isActive);
+        expect(urlSafety.invalidate).toHaveBeenCalled();
+      },
+    );
   });
 
   describe('delete', () => {

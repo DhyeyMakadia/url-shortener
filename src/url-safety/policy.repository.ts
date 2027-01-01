@@ -55,6 +55,14 @@ export class PolicyRepository {
     }).update(data);
   }
 
+  updateStatus(ids: string[], isActive: boolean) {
+    return this.prisma.db.orm.public.RestrictionPolicies.where((q) =>
+      q.id.in(ids),
+    )
+      .where({ dateDeleted: null })
+      .updateAndCount({ isActive });
+  }
+
   delete(id: string, deletedAt: Date) {
     return this.prisma.db.orm.public.RestrictionPolicies.where({
       id,

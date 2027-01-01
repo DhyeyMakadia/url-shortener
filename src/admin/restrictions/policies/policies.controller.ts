@@ -25,6 +25,7 @@ import {
   ApiAdmin,
   ApiDocs,
 } from '../../../common/decorators/api-docs.decorator.js';
+import { BulkUpdateStatusDto } from '../../../common/dtos/bulk-update-status.dto.js';
 
 @Controller('admin/restrictions/policies')
 @UseGuards(AdminApiKeyGuard)
@@ -73,6 +74,17 @@ export class PoliciesController {
   })
   create(@Body() body: CreatePolicyDto) {
     return this.policiesService.create(body);
+  }
+
+  @Patch('status')
+  @ResponseMessage('Restriction policies status updated successfully.')
+  @ApiDocs({
+    summary: 'Enable or disable multiple policies',
+    ok: 'Returns updatedCount.',
+    badRequest: 'Invalid body.',
+  })
+  updateStatus(@Body() body: BulkUpdateStatusDto) {
+    return this.policiesService.updateStatus(body);
   }
 
   @Patch('assign-group')

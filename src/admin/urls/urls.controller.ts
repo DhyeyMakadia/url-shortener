@@ -17,7 +17,7 @@ import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 import { Throttle } from '@nestjs/throttler';
 import { RATE_LIMITS } from '../../common/constants.js';
-import { BulkUpdateStatusDto } from './dtos/bulk-update-status.dto.js';
+import { BulkUpdateStatusDto } from '../../common/dtos/bulk-update-status.dto.js';
 import {
   ApiAdmin,
   ApiDocs,

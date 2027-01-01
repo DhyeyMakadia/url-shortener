@@ -17,6 +17,7 @@ import { BulkGroupIdsDto } from './dtos/bulk-group-ids.dto.js';
 import { GetGroupsQueryDto } from './dtos/get-groups-query.dto.js';
 import { buildDateRange } from '../../../common/utils/date-range.util.js';
 import { isUniqueConstraintViolation } from '../../../common/utils/database-error.util.js';
+import { BulkUpdateStatusDto } from '../../../common/dtos/bulk-update-status.dto.js';
 
 @Injectable()
 export class GroupsService {
@@ -72,6 +73,13 @@ export class GroupsService {
     await this.urlSafetyService.invalidate();
 
     return updated;
+  }
+
+  async updateStatus({ ids, isActive }: BulkUpdateStatusDto) {
+    const updatedCount = await this.groupRepository.updateStatus(ids, isActive);
+
+    await this.urlSafetyService.invalidate();
+    return { updatedCount };
   }
 
   async delete(id: string) {

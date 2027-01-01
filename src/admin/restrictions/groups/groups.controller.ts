@@ -24,6 +24,7 @@ import {
   ApiAdmin,
   ApiDocs,
 } from '../../../common/decorators/api-docs.decorator.js';
+import { BulkUpdateStatusDto } from '../../../common/dtos/bulk-update-status.dto.js';
 
 @Controller('admin/restrictions/groups')
 @UseGuards(AdminApiKeyGuard)
@@ -71,6 +72,17 @@ export class GroupsController {
   })
   create(@Body() body: CreateGroupDto) {
     return this.groupsService.create(body);
+  }
+
+  @Patch('status')
+  @ResponseMessage('Restriction groups status updated successfully.')
+  @ApiDocs({
+    summary: 'Enable or disable multiple groups',
+    ok: 'Returns updatedCount.',
+    badRequest: 'Invalid body.',
+  })
+  updateStatus(@Body() body: BulkUpdateStatusDto) {
+    return this.groupsService.updateStatus(body);
   }
 
   @Patch('restore')

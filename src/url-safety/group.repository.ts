@@ -52,6 +52,14 @@ export class GroupRepository {
     }).update(data);
   }
 
+  updateStatus(ids: string[], isActive: boolean) {
+    return this.prisma.db.orm.public.RestrictionGroups.where((q) =>
+      q.id.in(ids),
+    )
+      .where({ dateDeleted: null })
+      .updateAndCount({ isActive });
+  }
+
   delete(id: string, deletedAt: Date) {
     return this.prisma.db.transaction(async (tx) => {
       const deletedGroup = await tx.orm.public.RestrictionGroups.where({

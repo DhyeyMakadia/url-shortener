@@ -22,6 +22,7 @@ import { GetPoliciesQueryDto } from './dtos/get-policies-query.dto.js';
 import { UpdatePolicyDto } from './dtos/update-policy.dto.js';
 import { BulkPolicyIdsDto } from './dtos/bulk-policy-ids.dto.js';
 import { AssignPoliciesToGroupDto } from './dtos/assign-policies-to-group.dto.js';
+import { BulkUpdateStatusDto } from '../../../common/dtos/bulk-update-status.dto.js';
 
 @Injectable()
 export class PoliciesService {
@@ -128,6 +129,16 @@ export class PoliciesService {
     await this.urlSafetyService.invalidate();
 
     return updated;
+  }
+
+  async updateStatus({ ids, isActive }: BulkUpdateStatusDto) {
+    const updatedCount = await this.policyRepository.updateStatus(
+      ids,
+      isActive,
+    );
+
+    await this.urlSafetyService.invalidate();
+    return { updatedCount };
   }
 
   async delete(id: string) {

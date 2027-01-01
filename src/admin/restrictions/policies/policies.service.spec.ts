@@ -38,6 +38,7 @@ describe('PoliciesService', () => {
     findById: mockFn(),
     create: mockFn(),
     update: mockFn(),
+    updateStatus: mockFn(),
     delete: mockFn(),
     deleteMany: mockFn(),
     restore: mockFn(),
@@ -299,6 +300,20 @@ describe('PoliciesService', () => {
   });
 
   describe('bulk operations', () => {
+    it.each([true, false])(
+      'should update status to %s and invalidate',
+      async (isActive) => {
+        policies.updateStatus.mockResolvedValue(2);
+        const ids = ['p1', 'p2'];
+
+        await expect(service.updateStatus({ ids, isActive })).resolves.toEqual({
+          updatedCount: 2,
+        });
+        expect(policies.updateStatus).toHaveBeenCalledWith(ids, isActive);
+        expect(safety.invalidate).toHaveBeenCalled();
+      },
+    );
+
     it.each([
       [2, 1],
       [0, 0],

@@ -16,7 +16,7 @@ import { GetUrlsQueryDto } from './dtos/get-urls-query.dto.js';
 import { buildDateRange } from '../../common/utils/date-range.util.js';
 import { BulkUrlIdsDto } from './dtos/bulk-url-ids.dto.js';
 import { UrlRedirectCacheService } from '../../urls/url-redirect-cache.service.js';
-import { BulkUpdateStatusDto } from './dtos/bulk-update-status.dto.js';
+import { BulkUpdateStatusDto } from '../../common/dtos/bulk-update-status.dto.js';
 import { UrlSafetyService } from '../../url-safety/url-safety.service.js';
 
 @Injectable()
